@@ -30,7 +30,7 @@ SALT = b"liftlog-salt-v1"
 TYPES = {"wr", "r", "t", "d"}
 LOAD_RE = re.compile(
     r"^\s*$|^\d+(\.\d+)?\s*(-|–|to)\s*\d+(\.\d+)?\s*%$|^\d+(\.\d+)?\s*%$|^\+\s*\d+(\.\d+)?\s*(kg|lb)?$"
-    r"|^\d+(\.\d+)?\s*(kg|lb)?$|^bw.*|^rpe\s*\d+(\.\d+)?.*|^@\s*\d.*|^rir.*",
+    r"|^\d+(\.\d+)?\s*((-|–)\s*\d+(\.\d+)?)?\s*(kg|lb)?\s*\+?$|^bw.*|^rpe\s*\d+(\.\d+)?.*|^@\s*\d.*|^rir.*",
     re.I)
 
 

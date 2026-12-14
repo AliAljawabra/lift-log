@@ -51,7 +51,8 @@ Needs `pip install cryptography`.
 }
 ```
 - `load`: `"75%"`, `"70-75%"` (from the max of the exercise, or of `of`),
-  `"60kg"`/`"60"`, `"+2.5"` (last session's top set plus 2.5), `"bw"`, or any
+  `"60kg"`/`"60"`, `"2kg+"` / `"2-3kg+"` (a minimum: suggests the low end, or
+  last time's weight if that was heavier), `"+2.5"` (last session's top set plus 2.5), `"bw"`, or any
   text such as `"RPE 8"`, which is shown as a note.
 - `type`: `wr` weight × reps (default), `r` reps only, `t` seconds, `d` metres.
 - `group`: superset label (A1/A2…). The rest timer starts only after the last exercise in the group.
@@ -59,6 +60,7 @@ Needs `pip install cryptography`.
   schedules that don't repeat on fixed weekdays, such as every other day. A
   dated session that has passed without being done shows as "Missed", and
   "Up next" moves on to the next date.
+- Top-level `"rest": 90` sets the default rest (seconds) for every exercise.
 - Top-level `"compare": "last"` makes the "previous" column show the most recent
   session. The default is the same day number in the previous week, which suits
   splits such as Upper/Lower. Use `last` when every session is the same.
