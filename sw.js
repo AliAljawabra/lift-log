@@ -1,6 +1,6 @@
 // Offline support. Network first (with a short timeout) so updates arrive
 // quickly; falls back to the cached copy when there's no signal.
-const CACHE = 'liftlog-v3';
+const CACHE = 'liftlog-v4';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
