@@ -293,7 +293,7 @@ ol.steps{padding-left:20px;line-height:1.6;margin:8px 0}
    - The programme is published encrypted (p/programme.enc) to this phone's
      public key; the private key is wrapped with the passcode. See tools/GYM.md.
    ===================================================================== */
-const VERSION = '2.4';
+const VERSION = '2.5';
 const KEY = 'liftlog.v2', KEYK = 'liftlog.key', PROGK = 'liftlog.prog';
 const DAY = 864e5;
 const CATS = ['Legs','Chest','Back','Shoulders','Arms','Core','Olympic','Conditioning','Other'];
@@ -1631,11 +1631,29 @@ $('#importFile').addEventListener('change', async e => {
 });
 
 /* ================= Boot ================= */
+// never hang on a blank screen: storage calls get a time limit, and any failure still shows the app
+const within = (p, ms, v) => Promise.race([p, new Promise(r => setTimeout(() => r(v), ms))]);
 (async () => {
-  if (getK() && await recall()) { await loadProgramme(false); render(); loadProgramme(true); if (S.active && !S.active.editOf) wake(true); }
-  else render();
+  try {
+    if (getK() && await within(recall(), 1500, false)) {
+      try { await within(loadProgramme(false), 3000); } catch (e) {}
+      render(); loadProgramme(true); if (S.active && !S.active.editOf) wake(true);
+    } else render();
+  } catch (e) { try { render(); } catch (e2) { bootFail(e2); } }
 })();
-if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+function bootFail(e) {
+  const v = document.getElementById('view'); if (!v || v.children.length) return;
+  v.innerHTML = '<div style="padding:40px 20px;text-align:center"><h2>Lift Log didn\'t start</h2><p style="color:#9aa">Your sessions are safe on this phone.</p><button class="btn primary block" onclick="location.reload()">Try again</button><p style="color:#667;font-size:12px;margin-top:20px">' + String(e && e.message || e).replace(/</g, '&lt;') + '</p></div>';
+}
+addEventListener('error', e => bootFail(e.error || e.message));
+addEventListener('unhandledrejection', e => bootFail(e.reason));
+setTimeout(() => { const v = document.getElementById('view'); if (v && !v.children.length) { try { render(); } catch (e) { bootFail(e); } } }, 4000);
+if ('serviceWorker' in navigator) addEventListener('load', () => {
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  // a new version was installed: switch to it now unless you're mid-workout
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !S.active) location.reload(); });
+});
 </script>
 </body>
 </html>
