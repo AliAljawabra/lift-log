@@ -241,7 +241,16 @@ ol.steps{padding-left:20px;line-height:1.6;margin:8px 0}
 .coach.info{background:var(--card2);border-color:var(--line)} .coach.info b{color:var(--mut)}
 .coach .why{display:block;color:var(--dim);font-size:12px;margin-top:3px}
 .dcap{font-size:12px;color:var(--dim);text-align:right;margin-top:4px}
-.diff.pain button{width:auto;flex:0 0 auto;padding:0 10px}
+.feel{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
+.feel button{height:44px;border-radius:11px;border:1px solid var(--line);background:var(--card2);color:var(--mut);font-weight:700;font-size:15px}
+.feel button.on{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.feel button.hard.on{background:var(--amber);border-color:var(--amber);color:#1a1205}
+.feel button.hurt.on{background:var(--red);border-color:var(--red);color:#1a0606}
+.vs{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
+.vs:first-of-type{border-top:0} .vs span:last-child{font-weight:700;white-space:nowrap}
+.vs .up{color:var(--acc)} .vs .down{color:var(--amber)} .vs .same{color:var(--dim)}
+.headline{font-size:24px;font-weight:800;letter-spacing:-.02em;margin:4px 0 2px}
+.headline.up{color:var(--acc)}
 .diff.pain button.on.p2{background:var(--amber);border-color:var(--amber);color:#1a1205}
 .diff.pain button.on.p3{background:var(--red);border-color:var(--red);color:#1a0606}
 .grid.row.flash{animation:flash .6s ease-out}
@@ -284,7 +293,7 @@ ol.steps{padding-left:20px;line-height:1.6;margin:8px 0}
    - The programme is published encrypted (p/programme.enc) to this phone's
      public key; the private key is wrapped with the passcode. See tools/GYM.md.
    ===================================================================== */
-const VERSION = '2.3';
+const VERSION = '2.4';
 const KEY = 'liftlog.v2', KEYK = 'liftlog.key', PROGK = 'liftlog.prog';
 const DAY = 864e5;
 const CATS = ['Legs','Chest','Back','Shoulders','Arms','Core','Olympic','Conditioning','Other'];
@@ -305,7 +314,7 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 function fresh() {
   const exercises = [];
   for (const c in DEFAULT_EX) for (const n of DEFAULT_EX[c]) exercises.push({ id: slug(n), name: n, cat: c });
-  return { v: 2, units: 'kg', round: 2.5, rest: 120, sound: true, askReady: true, lockAfter: 12, hideInstall: false, lastBackup: 0,
+  return { v: 2, units: 'kg', round: 2.5, rest: 120, sound: true, askReady: false, lockAfter: 12, hideInstall: false, lastBackup: 0,
     exercises, sessions: [], body: [], maxes: {}, skipped: {}, active: null };
 }
 function load() {
@@ -313,6 +322,7 @@ function load() {
   return fresh();
 }
 let S = load();
+if (!S.mig23) { S.askReady = false; S.mig23 = 1; }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Could not save — storage full. Export a backup.'); } }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
@@ -696,9 +706,12 @@ function installHint() {
 function rxLines(d) {
   return (d.exercises || []).map(x => {
     const id = slug(x.name), L = calcLoad(rxSets(x)[0].load, id, x.of && slug(x.of)), pv = prevFor(id, d.slot);
+    const c = coach(newEntry(id, x), { slot: d.slot }), ct = c && c.t;
+    const tgt = ct ? (ct[0].w !== '' ? ct[0].w + ' ' + S.units + ' × ' : (x.type || 'wr') === 'wr' ? 'pick a weight × ' : '') + [...new Set(ct.map(y => y.r))].join('/') : '';
+    const arrow = c ? ({ up: '<span style="color:var(--acc)">▲</span> ', hold: '<span style="color:var(--amber)">=</span> ', back: '<span style="color:var(--red)">▼</span> ' })[c.tone] || '' : '';
     return `<div class="rx-line"><div class="nm">${x.group ? `<span class="grp">${esc(x.group)}</span>` : ''}${esc(x.name)}<small>${esc(rxSummary(x))}</small></div>
-      <div class="ld">${L.w != null ? esc(L.txt) + ' ' + S.units : L.need ? '<span class="pill amber">set max</span>' : esc(L.txt || '')}
-      <small>${pv ? 'prev ' + esc(pv.sets.map(setStr).slice(0, 3).join(', ')) : ''}</small></div></div>`;
+      <div class="ld">${tgt ? arrow + esc(tgt) : L.w != null ? esc(L.txt) + ' ' + S.units : L.need ? '<span class="pill amber">set max</span>' : esc(L.txt || '')}
+      <small>${pv ? 'last ' + esc(pv.sets.map(setStr).slice(0, 3).join(', ')) : ''}</small></div></div>`;
   }).join('');
 }
 function viewToday() {
@@ -741,9 +754,15 @@ function viewToday() {
     ? `<div class="banner"><div><b>Back up your log.</b> It only lives on this phone. Takes 5 seconds.</div><button class="btn sm primary" data-act="exportJSON">Back up</button></div>` : '';
   return `<h1>Today</h1>${installHint()}${backup}
     <div class="week">${strip}</div>
-    ${main}${weekCard}${bwCard}
+    ${progCard()}${main}${weekCard}${bwCard}
     <button class="btn block" data-act="startEmpty">Start a free workout</button>
     <div class="btn-row" style="margin-top:0"><button class="btn" data-act="plates">Plate calc</button><button class="btn" data-act="oneRM">1RM calc</button></div>`;
+}
+function progCard() {
+  const o = overallProgress(); if (!o) return '';
+  return `<a class="card" href="#/progress" style="display:block;text-decoration:none;color:inherit"><div class="eyebrow">Since ${dstr(o.since, { day: 'numeric', month: 'short' })}</div>
+    <div class="headline${o.up ? ' up' : ''}">${o.up ? `▲ Up on ${o.up} of ${o.n} exercises` : `Holding steady on ${o.n} exercise${o.n === 1 ? '' : 's'}`}</div>
+    <small>${[o.kg > 0 ? `+${fmt(o.kg)} ${S.units} on your weights` : '', o.reps > 0 ? `+${o.reps} reps` : '', `${o.prs} personal record${o.prs === 1 ? '' : 's'}`].filter(Boolean).join(' · ')} · tap for charts</small></a>`;
 }
 function streak() {
   const weeks = new Set(S.sessions.map(s => startOfWeek(s.start)));
@@ -835,6 +854,8 @@ const readyScore = r => r ? Math.round((r.sleep + r.energy + r.sore + r.stress) 
    - three sessions without progress: drop ~10% and build back up. */
 const DIFF_TXT = { 1: 'very easy · 5+ reps left', 2: 'easy · 3–4 reps left', 3: 'about 2 reps left', 4: 'hard · 1 rep left', 5: 'max · nothing left' };
 const PAIN_LBL = { 1: '0–2', 2: '3–5', 3: '6+' };
+const FEEL = [{ k: 'easy', l: 'Easy', d: 2 }, { k: 'good', l: 'Good', d: 3 }, { k: 'hard', l: 'Hard', d: 4 }, { k: 'hurt', l: 'Hurt' }];
+const feelTxt = en => [en.diff ? ({ 1: 'very easy', 2: 'easy', 3: 'good', 4: 'hard', 5: 'max effort' })[en.diff] : '', en.pain >= 2 ? 'hurt' : ''].filter(Boolean).join(', ');
 function repRange(tr) {
   const t = String(tr || ''), m = t.match(/^\s*(\d+)\s*(?:-|–|to)\s*(\d+)/);
   if (m) return { lo: +m[1], hi: +m[2] };
@@ -845,8 +866,8 @@ function wStep(w, name) {
   return w < 10 ? 1 : w < 25 ? 2 : 2.5;
 }
 const snapStep = (w, st) => Math.round(w / st) * st;
-function coach(en) {
-  const A = S.active; if (!A || !en.rx || A.editOf) return null;
+function coach(en, A) {
+  A = A || S.active; if (!A || !en.rx || A.editOf) return null;
   const T = en.type || 'wr'; if (T === 't' || T === 'd') return null;
   const sets = en.sets, name = exName(en.exId), u = S.units;
   const rr = repRange(sets[0] && sets[0].tr);
@@ -858,25 +879,27 @@ function coach(en) {
   const rs = readyScore(A.ready);
   const mk = (w, r) => sets.map((x, j) => ({ w: w == null ? '' : fmt(Array.isArray(w) ? w[j] : w), r: r == null ? '' : String(Array.isArray(r) ? r[Math.min(j, r.length - 1)] : r) }));
   if (!last) {
-    if (T === 'wr' && !fixedW) return { tone: 'info', msg: `First time: ${minW ? `start at ${fmt(minW)} ${u}` : 'start light'} and find a weight where each set ends with about 2 reps left (difficulty ${tgtD}).`, why: 'Log the difficulty and next session’s target is set for you.', t: mk(minW, rr ? rr.lo : null) };
+    if (T === 'wr' && !fixedW) return { tone: 'info', msg: `First time: ${minW ? `start at ${fmt(minW)} ${u}` : 'start light'}. Use a weight where you could do about 2 more reps at the end of each set.`, why: 'From next session the app sets your weight and reps for you.', t: mk(minW, rr ? rr.lo : null) };
     return null;
   }
-  const ls = last.sets, d = last.en.diff || null, pain = last.en.pain || null;
+  const ls = last.sets, d = last.en.diff || null;
+  let pain = last.en.pain || null;
+  if (pain === 2 && h.length >= 2 && (h[h.length - 2].en.pain || 0) >= 2) pain = 3; // hurt two sessions running
   const lastR = ls.map(x => x.r || 0);
   // working weight = most used weight last time (ties: heavier)
   const cnt = {}; ls.forEach(x => { const k = x.w || 0; cnt[k] = (cnt[k] || 0) + 1; });
   let W = +Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a] || b - a)[0];
   const weighted = T === 'wr' && !fixedW && W > 0;
   const lastStr = ls.map(x => (x.w ? fmt(x.w) + '×' : '') + (x.r ?? '')).join(', ');
-  const dTxt = d ? ` at difficulty ${d}` : '';
+  const dTxt = d ? ` and felt ${({ 1: 'very easy', 2: 'easy', 3: 'good', 4: 'hard', 5: 'max' })[d]}` : '';
   const hold = (msg, why) => ({ tone: 'hold', msg, why, t: weighted ? mk(W, lastR) : mk(null, lastR) });
 
   if (pain === 3) {
     const nw = weighted ? Math.max(minW || 0, snapStep(W * 0.8, wStep(W, name))) : null;
     return { tone: 'back', msg: weighted ? (nw < W ? `Back off to ${fmt(nw)} ${u} × ${rr ? rr.lo : lastR[0]}.` : `Keep ${fmt(W)} ${u} but do ${rr ? rr.lo : lastR[0]} reps through a smaller, pain-free range.`) : `Ease off: fewer reps or a smaller range of motion.`,
-      why: 'Pain was 6+/10 last time. If it is still 6+ today, stop this exercise and check with your physio.', t: weighted ? mk(nw, rr ? rr.lo : lastR) : null };
+      why: 'It hurt in your last sessions. If it still hurts today, stop this exercise and check with your physio.', t: weighted ? mk(nw, rr ? rr.lo : lastR) : null };
   }
-  if (pain === 2) return hold(weighted ? `Hold at ${fmt(W)} ${u}: match last time (${lastStr}).` : `Hold: match last time (${lastStr}).`, 'Pain was 3–5/10 last time. Progress only once it is 0–2 and settles by the next morning.');
+  if (pain === 2) return hold(weighted ? `Hold at ${fmt(W)} ${u}: match last time (${lastStr}).` : `Hold: match last time (${lastStr}).`, 'It hurt last time. Same as last time today; it goes up again once it stops hurting.');
   if (rs != null && rs < 50) return hold(weighted ? `Match last time: ${fmt(W)} ${u} × ${lastR.join(', ')}.` : `Match last time: ${lastR.join(', ')}.`, `Readiness is low today (${rs}%). Keep the quality, don't chase more.`);
   if (!rr) return null;
 
@@ -904,12 +927,12 @@ function coach(en) {
   if (allTop && (d == null || d <= tgtD)) {
     let nw = W + (d != null && d <= tgtD - 2 ? 2 * st : st);
     if (minW) nw = Math.max(nw, minW);
-    return { tone: 'up', msg: `Go up to ${fmt(nw)} ${u} × ${rr.lo}.`, why: `You hit ${lastStr}${dTxt}: top of the ${rr.lo === rr.hi ? '' : rr.lo + '–'}${rr.hi} range. Add weight, back to ${rr.lo} reps, and build up again.${d == null ? ' Log difficulty for sharper targets.' : ''}`, t: mk(nw, rr.lo) };
+    return { tone: 'up', msg: `Go up to ${fmt(nw)} ${u} × ${rr.lo}.`, why: `You hit ${lastStr}${dTxt}: top of the ${rr.lo === rr.hi ? '' : rr.lo + '–'}${rr.hi} range. Add weight, back to ${rr.lo} reps, and build up again.${d == null ? '' : ''}`, t: mk(nw, rr.lo) };
   }
-  if (allTop) return { tone: 'hold', msg: `Stay at ${fmt(W)} ${u} × ${rr.hi}.`, why: `Top reps reached but difficulty was ${d}/5 (target ${tgtD}). Own this weight first, then add more.`, t: mk(W, rr.hi) };
-  if (d === 5 && lastR.some(r => r < rr.lo)) {
+  if (allTop) return { tone: 'hold', msg: `Stay at ${fmt(W)} ${u} × ${rr.hi}.`, why: `Top reps reached but it felt hard. Same again until it feels good, then the weight goes up.`, t: mk(W, rr.hi) };
+  if ((d || 0) >= 4 && lastR.some(r => r < rr.lo)) {
     const nw = Math.max(minW || 0, W - st);
-    return { tone: 'back', msg: `Drop to ${fmt(nw)} ${u} × ${rr.lo}–${rr.hi}.`, why: `Below the range at max effort last time (${lastStr}). A lighter weight with good reps builds more.`, t: mk(nw, rr.lo) };
+    return { tone: 'back', msg: `Drop to ${fmt(nw)} ${u} × ${rr.lo}–${rr.hi}.`, why: `Below the range and hard last time (${lastStr}). A lighter weight with good reps builds more.`, t: mk(nw, rr.lo) };
   }
   if (d === 5) return hold(`Stay at ${fmt(W)} ${u}: match ${lastR.join(', ')} with cleaner reps.`, 'Last time was max effort. Aim for the same reps feeling a bit easier.');
   const tr = lastR.map(r => Math.min(rr.hi, Math.max(rr.lo, r + (d && d <= tgtD - 2 ? 2 : 1))));
@@ -985,12 +1008,11 @@ function entryCard(en, i) {
     ${chips ? `<div class="rx">${chips}</div>` : ''}
     ${x && x.notes ? `<div class="notebox">${esc(x.notes)}</div>` : ''}
     ${(c => c ? `<div class="coach ${c.tone}"><b>Today</b>${esc(c.msg)}${c.why ? `<span class="why">${esc(c.why)}</span>` : ''}</div>` : '')(coach(en))}
-    <div class="hint">${prev ? `${prev.label} (${ago(prev.date)}): <b>${prev.sets.map(setStr).join(', ')}</b>${prev.en && prev.en.diff ? ` · difficulty ${prev.en.diff}/5` : ''}${prev.en && prev.en.pain ? ` · pain ${PAIN_LBL[prev.en.pain]}` : ''}${be0 ? ` · best e1RM ${fmt1(be0)}` : ''}` : 'First time logging this. Set a baseline.'}</div>
+    <div class="hint">${prev ? `${prev.label} (${ago(prev.date)}): <b>${prev.sets.map(setStr).join(', ')}</b>${prev.en && feelTxt(prev.en) ? ` · felt ${feelTxt(prev.en)}` : ''}${be0 ? ` · best e1RM ${fmt1(be0)}` : ''}` : 'First time logging this. Set a baseline.'}</div>
     <div class="grid head"><span>Set</span><span>Previous</span><span>${S.units}</span><span>${TYPE_LBL[T]}</span><span></span></div>
     ${rows}
-    <div class="diff"><span>Difficulty</span>${[1, 2, 3, 4, 5].map(v => `<button class="${en.diff === v ? 'on' : ''}" data-act="diff" data-i="${i}" data-v="${v}">${v}</button>`).join('')}</div>
-    <div class="dcap" id="dcap${i}">${en.diff ? en.diff + ' = ' + DIFF_TXT[en.diff] : 'Difficulty 3 = about 2 reps left'}</div>
-    <div class="diff pain"><span>Pain /10</span>${[1, 2, 3].map(v => `<button class="p${v}${en.pain === v ? ' on' : ''}" data-act="pain" data-i="${i}" data-v="${v}">${PAIN_LBL[v]}</button>`).join('')}</div>
+    <div class="feel">${FEEL.map(f => `<button class="${f.k}${(f.k === 'hurt' ? en.pain >= 2 : en.diff === f.d) ? ' on' : ''}" data-act="feel" data-i="${i}" data-k="${f.k}">${f.l}</button>`).join('')}</div>
+    <div class="dcap">How did it feel? Skip it if it was good.</div>
     <div class="ex-foot"><button class="btn sm" data-act="addSet" data-i="${i}">+ Set</button><button class="btn sm" data-act="rmSet" data-i="${i}">− Set</button><button class="btn sm" data-act="exHist" data-id="${en.exId}">History</button>${allDone ? '' : `<button class="btn sm" data-act="allDone" data-i="${i}">✓ All</button>`}</div>
   </section>`;
 }
@@ -1032,6 +1054,7 @@ function finishWorkout(srpe) {
   location.hash = '#/history/' + sess.id;
   if (!edit) setTimeout(() => sheet(`<h3>Session saved 💪</h3>
     <div class="tiles">${tile(mins(sess) + 'm', 'duration')}${tile(nSets(sess), 'sets')}${tile(big(vol(sess)), S.units + ' volume')}</div>
+    ${vsCard(sess)}
     ${prs.length ? `<p class="pr">New personal records</p><ul class="setlist">${prs.map(p => `<li><span>${esc(p.name)}</span><span>${p.what}</span></li>`).join('')}</ul>` : '<p class="empty">No new PRs this time. Consistency is what builds them.</p>'}
     <button class="btn primary block" style="margin-top:16px" data-act="closeSheet">Done</button>`), 60);
 }
@@ -1040,10 +1063,48 @@ function preFinish() {
   const undone = w.entries.reduce((a, en) => a + en.sets.filter(s => !s.done && (s.w !== '' || s.r !== '')).length, 0);
   if (!w.entries.some(en => en.sets.some(s => s.done))) { if (confirm('No sets are ticked, so nothing would be saved. Discard this workout?')) { S.active = null; save(); wake(false); render(); } return; }
   if (undone && !confirm(`${undone} set${undone > 1 ? 's have' : ' has'} numbers but no tick and won't be saved. Finish anyway?`)) return;
-  if (w.editOf) return finishWorkout();
+  return finishWorkout();
   sheet(`<h3>How hard was that session?</h3><p class="empty" style="margin-top:-6px">Session RPE: 1 is easy, 10 is all-out.</p>
     <div class="scale">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(v => `<button data-act="srpe" data-v="${v}">${v}</button>`).join('')}</div>
     <button class="btn block" style="margin-top:14px" data-act="srpe" data-v="">Skip</button>`);
+}
+function prevBefore(exId, t) { const h = history(exId).filter(x => x.date < t); return h.length ? h[h.length - 1] : null; }
+function cmpEntry(en, t) {
+  const p = prevBefore(en.exId, t); if (!p) return { dir: 'new', txt: 'first time' };
+  const top = ss => Math.max(0, ...ss.map(x => x.w || 0)), reps = ss => ss.reduce((a, x) => a + (x.r || 0), 0);
+  const cw = top(en.sets), pw = top(p.sets), u = en.type === 't' ? 's' : en.type === 'd' ? 'm' : ' reps';
+  if (cw && cw !== pw) return { dir: cw > pw ? 'up' : 'down', txt: (cw > pw ? '▲ +' : '▼ ') + fmt(cw - pw) + ' ' + S.units };
+  const dr = reps(en.sets) - reps(p.sets);
+  return dr ? { dir: dr > 0 ? 'up' : 'down', txt: (dr > 0 ? '▲ +' : '▼ ') + dr + (u === ' reps' && Math.abs(dr) === 1 ? ' rep' : u) } : { dir: 'same', txt: '= same' };
+}
+function vsCard(sess) {
+  const rows = sess.entries.map(en => ({ en, c: cmpEntry(en, sess.start) }));
+  const cmp = rows.filter(r => r.c.dir !== 'new'), up = cmp.filter(r => r.c.dir === 'up').length;
+  if (!rows.length) return '';
+  return `<div class="card"><div class="eyebrow">Vs last time</div>
+    ${cmp.length ? `<div class="headline${up ? ' up' : ''}">${up ? `▲ Better on ${up} of ${cmp.length}` : 'Matched last time'}</div>` : '<div class="headline">Baseline set</div><p class="empty" style="margin:0 0 6px">Next session shows how you’ve improved.</p>'}
+    ${rows.map(r => `<div class="vs"><span>${esc(exName(r.en.exId))}</span><span class="${r.c.dir}">${r.c.txt}</span></div>`).join('')}</div>`;
+}
+/* overall progress since the first session: average change of each exercise's best (e1RM, or reps) */
+function overallProgress() {
+  const ids = [...new Set(S.sessions.flatMap(s => s.entries.map(e => e.exId)))];
+  let n = 0, up = 0, kg = 0, reps = 0;
+  const top = x => Math.max(0, ...x.sets.map(y => y.w || 0)), rs = x => x.sets.reduce((a, y) => a + (y.r || 0), 0);
+  for (const id of ids) {
+    const h = history(id); if (h.length < 2) continue;
+    const a = h[0], b = h[h.length - 1]; n++;
+    const dw = top(b) - top(a), dr = rs(b) - rs(a);
+    if (dw > 0 || (dw === 0 && dr > 0)) up++;
+    if (dw) kg += dw; else reps += dr;
+  }
+  let prs = 0; const best = {};
+  for (const s of sorted()) for (const en of s.entries) {
+    if ((en.type || 'wr') !== 'wr') continue;
+    const e = Math.max(0, ...en.sets.map(y => e1rm(y.w, y.r) || 0)); if (!e) continue;
+    if (best[en.exId] != null && e > best[en.exId] + 0.05) prs++;
+    best[en.exId] = Math.max(best[en.exId] || 0, e);
+  }
+  return n ? { n, up, kg, reps, prs, since: sorted()[0].start } : null;
 }
 function findPRs(sess) {
   const out = [];
@@ -1145,8 +1206,9 @@ function viewSession(id) {
   const unit = en => ({ wr: ' reps', r: ' reps', t: ' s', d: ' m' }[en.type || 'wr']);
   return `<a class="back" href="#/history">‹ History</a><h1>${esc(s.name)}</h1>
     <p class="sub">${dstr(s.start, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · ${new Date(s.start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}${s.slot ? ' · Week ' + s.slot.replace('-', ' Day ') : ''}</p>
-    <div class="tiles">${tile(mins(s) + 'm', 'duration')}${tile(s.srpe || '–', 'session RPE')}${tile(s.ready ? readyScore(s.ready) + '%' : '–', 'readiness')}</div>
-    ${s.entries.map(en => `<div class="card"><a class="ex-name" style="text-decoration:none" href="#/progress/${en.exId}">${esc(exName(en.exId))}</a>${en.rx ? ` <small>${esc(en.rx)}</small>` : ''}${en.diff ? ` <span class="pill grey">difficulty ${en.diff}/5</span>` : ''}${en.pain ? ` <span class="pill ${en.pain > 1 ? 'amber' : 'grey'}">pain ${PAIN_LBL[en.pain]}</span>` : ''}
+    <div class="tiles">${tile(mins(s) + 'm', 'duration')}${tile(nSets(s), 'sets')}${tile(big(vol(s)), S.units + ' lifted')}</div>
+    ${vsCard(s)}
+    ${s.entries.map(en => `<div class="card"><a class="ex-name" style="text-decoration:none" href="#/progress/${en.exId}">${esc(exName(en.exId))}</a>${en.rx ? ` <small>${esc(en.rx)}</small>` : ''}${feelTxt(en) ? ` <span class="pill ${en.pain >= 2 ? 'amber' : 'grey'}">${feelTxt(en)}</span>` : ''}
         <ul class="setlist">${en.sets.map((x, j) => `<li><span>${j + 1}. ${x.w != null ? fmt(x.w) + ' ' + S.units + ' × ' : ''}${x.r}${unit(en)}</span><span>${x.tw != null ? 'target ' + fmt(x.tw) + (e1rm(x.w, x.r) ? ' · ' : '') : ''}${e1rm(x.w, x.r) && (en.type || 'wr') === 'wr' ? 'e1RM ' + fmt1(e1rm(x.w, x.r)) : ''}</span></li>`).join('')}</ul></div>`).join('')}
     ${s.notes ? `<div class="card"><small>Notes</small><p style="margin:6px 0 0;white-space:pre-wrap">${esc(s.notes)}</p></div>` : ''}
     <div class="btn-row"><button class="btn primary" data-act="repeat" data-id="${s.id}">Repeat</button><button class="btn" data-act="edit" data-id="${s.id}">Edit</button></div>
@@ -1437,6 +1499,9 @@ const acts = {
   bwGoal: t => { S.bwGoal = t.dataset.g; save(); render(); },
   exMet: t => { exMetric[t.dataset.id] = t.dataset.k; render(); },
   diff: t => { const en = S.active.entries[+t.dataset.i], v = +t.dataset.v; en.diff = en.diff === v ? null : v; save(); t.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.v === en.diff)); const c = document.getElementById('dcap' + t.dataset.i); if (c) c.textContent = en.diff ? en.diff + ' = ' + DIFF_TXT[en.diff] : 'Difficulty 3 = about 2 reps left'; },
+  feel: t => { const en = S.active.entries[+t.dataset.i], f = FEEL.find(x => x.k === t.dataset.k);
+    if (f.k === 'hurt') en.pain = en.pain >= 2 ? null : 2; else en.diff = en.diff === f.d ? null : f.d;
+    save(); t.parentNode.querySelectorAll('button').forEach(b => { const g = FEEL.find(x => x.k === b.dataset.k); b.classList.toggle('on', g.k === 'hurt' ? en.pain >= 2 : en.diff === g.d); }); },
   pain: t => { const en = S.active.entries[+t.dataset.i], v = +t.dataset.v; en.pain = en.pain === v ? null : v; save(); t.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.v === en.pain)); },
   addSet: t => { const en = S.active.entries[+t.dataset.i], l = en.sets[en.sets.length - 1]; en.sets.push({ w: '', r: '', done: false, tw: l ? l.tw : null, tr: l ? l.tr : '', tl: l ? l.tl : '' }); save(); render(); },
   rmSet: t => { const s = S.active.entries[+t.dataset.i].sets; if (s.length > 1) { s.pop(); save(); render(); } else acts.exRemove(t); },
