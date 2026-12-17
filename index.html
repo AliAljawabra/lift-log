@@ -296,7 +296,7 @@ ol.steps{padding-left:20px;line-height:1.6;margin:8px 0}
    - The programme is published encrypted (p/programme.enc) to this phone's
      public key; the private key is wrapped with the passcode. See tools/GYM.md.
    ===================================================================== */
-const VERSION = '2.6';
+const VERSION = '2.7';
 const KEY = 'liftlog.v2', KEYK = 'liftlog.key', PROGK = 'liftlog.prog';
 const DAY = 864e5;
 const CATS = ['Legs','Chest','Back','Shoulders','Arms','Core','Olympic','Conditioning','Other'];
@@ -326,7 +326,7 @@ function load() {
 }
 let S = load();
 if (!S.mig23) { S.askReady = false; S.mig23 = 1; }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Could not save — storage full. Export a backup.'); } }
+function save() { if (!S.active) cloudSoon(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Could not save — storage full. Export a backup.'); } }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
 /* ================= Helpers ================= */
@@ -407,6 +407,87 @@ async function createKey(pass) {
 async function unlockWith(pass) { privKey = await crypto.subtle.importKey('pkcs8', await unwrap(getK(), pass), EC, false, ['deriveBits']); }
 async function changePass(oldp, newp) { const K = getK(); localStorage.setItem(KEYK, JSON.stringify(Object.assign(K, await wrap(await unwrap(K, oldp), newp)))); }
 const linkCode = () => 'LIFTLOG1.' + getK().pub;
+
+/* ================= Cloud backup =================
+   An encrypted copy of everything goes to a secret Gist on your GitHub account after each
+   change. It's sealed to this phone's key (ECDH + AES-GCM), and that key is itself locked
+   with your passcode, so the Gist is unreadable without the passcode. The GitHub token is
+   stored sealed the same way, so it can only be used while the app is unlocked. */
+const CLOUDK = 'liftlog.cloud', GH = 'https://api.github.com', GFILE = 'liftlog-backup.json', GDESC = 'Lift Log backup (encrypted)';
+const cloudCfg = () => { try { return JSON.parse(localStorage.getItem(CLOUDK)) || null; } catch (e) { return null; } };
+const setCloud = c => c ? localStorage.setItem(CLOUDK, JSON.stringify(c)) : localStorage.removeItem(CLOUDK);
+async function aesFrom(bits, info) {
+  const k = await crypto.subtle.importKey('raw', bits, 'HKDF', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: TE.encode('liftlog-salt-v1'), info: TE.encode(info) }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function sealToSelf(obj, info) {
+  const pub = await crypto.subtle.importKey('raw', b64u.dec(getK().pub), EC, false, []);
+  const eph = await crypto.subtle.generateKey(EC, true, ['deriveBits']);
+  const epk = b64u.enc(await crypto.subtle.exportKey('raw', eph.publicKey));
+  const key = await aesFrom(await crypto.subtle.deriveBits({ name: 'ECDH', public: pub }, eph.privateKey, 256), info);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: TE.encode(epk) }, key, TE.encode(JSON.stringify(obj)));
+  return { epk, iv: b64u.enc(iv), ct: b64u.enc(ct) };
+}
+async function openSealed(env, info, pk) {
+  const epk = await crypto.subtle.importKey('raw', b64u.dec(env.epk), EC, false, []);
+  const key = await aesFrom(await crypto.subtle.deriveBits({ name: 'ECDH', public: epk }, pk || privKey, 256), info);
+  return JSON.parse(TD.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u.dec(env.iv), additionalData: TE.encode(env.epk) }, key, b64u.dec(env.ct))));
+}
+async function gh(tok, path, opt = {}) {
+  const r = await fetch(GH + path, Object.assign({}, opt, { headers: { Authorization: 'Bearer ' + tok, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'Content-Type': 'application/json' } }));
+  if (r.status === 401 || r.status === 403) throw Object.assign(new Error('auth'), { auth: true, status: r.status });
+  if (!r.ok) throw Object.assign(new Error('http ' + r.status), { status: r.status });
+  return r.status === 204 ? null : r.json();
+}
+async function backupPayload() {
+  const data = { S: Object.assign({}, S, { active: null }), prog: JSON.parse(localStorage.getItem(PROGK) || 'null') };
+  return JSON.stringify({ v: 1, app: 'liftlog', at: Date.now(), kid: getK().kid, key: getK(), data: await sealToSelf(data, 'liftlog-backup-v1') });
+}
+let cloudBusy = false, cloudTimer = null;
+function cloudSoon() { try { if (!cloudCfg()) return; } catch (e) { return; } clearTimeout(cloudTimer); cloudTimer = setTimeout(() => cloudBackup(), 1500); }
+async function cloudBackup(manual) {
+  const c = cloudCfg(); if (!c || !privKey || cloudBusy) return false;
+  cloudBusy = true;
+  try {
+    const tok = await openSealed(c.tok, 'liftlog-token-v1');
+    const files = { [GFILE]: { content: await backupPayload() } };
+    let g = null;
+    if (c.gist) { try { g = await gh(tok, '/gists/' + c.gist, { method: 'PATCH', body: JSON.stringify({ files }) }); } catch (e) { if (e.status !== 404) throw e; } }
+    if (!g) g = await gh(tok, '/gists', { method: 'POST', body: JSON.stringify({ description: GDESC, public: false, files }) });
+    setCloud(Object.assign(cloudCfg() || c, { gist: g.id, last: Date.now(), err: '' }));
+    if (manual) toast('Backed up ✓');
+    return true;
+  } catch (e) {
+    const err = e.auth ? 'GitHub turned the token down. It may have expired: add a new one in More.' : (navigator.onLine === false || e instanceof TypeError) ? '' : 'Backup failed (' + (e.status || e.message) + '). It will retry.';
+    const cur = cloudCfg(); if (cur) setCloud(Object.assign(cur, { err }));
+    if (manual) toast(err || 'No signal. It will back up when you are online.');
+    return false;
+  } finally { cloudBusy = false; if (manual || location.hash.startsWith('#/more')) render(); }
+}
+async function cloudOn(tok) {
+  tok = tok.trim(); if (!tok) throw new Error('Paste the token first.');
+  try { await gh(tok, '/gists?per_page=1'); } catch (e) { throw new Error(e.auth ? "GitHub didn't accept that token. Check it has Gists: Read and write." : "Couldn't reach GitHub. Check your signal."); }
+  setCloud({ tok: await sealToSelf(tok, 'liftlog-token-v1'), gist: null, last: 0, err: '' });
+  if (!(await cloudBackup())) throw new Error((cloudCfg() || {}).err || 'First backup failed.');
+}
+async function cloudRestore(tok, pass) {
+  tok = tok.trim();
+  let list;
+  try { list = await gh(tok, '/gists?per_page=100'); } catch (e) { throw new Error(e.auth ? "GitHub didn't accept that token." : "Couldn't reach GitHub. Check your signal."); }
+  const hit = list.filter(g => g.files && g.files[GFILE]).sort((a, b) => (b.updated_at || '').localeCompare(a.updated_at || ''))[0];
+  if (!hit) throw new Error('No Lift Log backup found on that GitHub account.');
+  const g = await gh(tok, '/gists/' + hit.id), f = g.files[GFILE];
+  const b = JSON.parse(f.truncated ? await (await fetch(f.raw_url)).text() : f.content);
+  let pk; try { pk = await crypto.subtle.importKey('pkcs8', await unwrap(b.key, pass), EC, false, ['deriveBits']); } catch (e) { throw new Error('Wrong passcode for that backup.'); }
+  const d = await openSealed(b.data, 'liftlog-backup-v1', pk);
+  localStorage.setItem(KEYK, JSON.stringify(b.key));
+  if (d.prog) localStorage.setItem(PROGK, JSON.stringify(d.prog));
+  S = Object.assign(fresh(), d.S, { active: null }); save();
+  privKey = pk;
+  setCloud({ tok: await sealToSelf(tok, 'liftlog-token-v1'), gist: hit.id, last: b.at, err: '' });
+  return S.sessions.length;
+}
 
 /* "stay unlocked": the non-extractable key object is kept in IndexedDB until it expires */
 function idb() { return new Promise((res, rej) => { const r = indexedDB.open('liftlog', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
@@ -605,7 +686,8 @@ function viewSetup() {
     <input class="field" id="p2" type="password" autocomplete="new-password" placeholder="Repeat passcode" style="margin-top:8px">
     <div class="err" id="err"></div>
     <button class="btn primary block" data-act="doSetup">Create my lock</button>
-    <button class="link" data-act="importJSON">Restore from a backup instead</button></div>`;
+    <button class="link" data-act="cloudRestoreSheet">Restore from automatic backup</button>
+    <button class="link" style="color:var(--mut)" data-act="importJSON">Restore from a backup file</button></div>`;
 }
 function viewLock() {
   return `<div class="lock"><img class="logo" src="icon-180.png" alt="">
@@ -770,8 +852,10 @@ function viewToday() {
   const bwToday = S.body.find(b => startOfDay(b.t) === t0);
   const bwCard = bwToday ? '' : `<div class="card"><div class="eyebrow" style="color:var(--mut)">Bodyweight</div>
     <div class="quick" style="margin-top:8px"><input class="field" id="bwIn" inputmode="decimal" placeholder="Weigh in (${S.units})"><button class="btn primary" data-act="bwAdd">Log</button></div></div>`;
-  const backup = S.sessions.length >= 4 && Date.now() - (S.lastBackup || 0) > 14 * DAY
-    ? `<div class="banner"><div><b>Back up your log.</b> It only lives on this phone. Takes 5 seconds.</div><button class="btn sm primary" data-act="exportJSON">Back up</button></div>` : '';
+  const cc = cloudCfg();
+  const backup = !cc && S.sessions.length >= 1
+    ? `<div class="banner"><div><b>Protect your log.</b> It only lives on this phone. Turn on automatic backup once.</div><button class="btn sm primary" data-act="cloudSetup">Set up</button></div>`
+    : cc && cc.err ? `<div class="banner"><div><b>Backup problem.</b> ${esc(cc.err)}</div><button class="btn sm primary" data-act="cloudSetup">Fix</button></div>` : '';
   return `<h1>Today</h1>${installHint()}${backup}
     <div class="week">${strip}</div>
     ${progCard()}${main}${weekCard}${bwCard}
@@ -1085,7 +1169,7 @@ function finishWorkout(srpe) {
   if (sess) Object.assign(sess, { name: w.name, notes: w.notes, entries });
   else { sess = { id: uid(), name: w.name || 'Workout', progId: w.progId || null, slot: w.slot || null, start: w.start, end: Date.now(), notes: w.notes, ready: w.ready || null, srpe: srpe || null, entries }; S.sessions.push(sess); }
   const edit = !!w.editOf, prs = edit ? [] : findPRs(sess);
-  S.active = null; save(); wake(false);
+  S.active = null; save(); wake(false); cloudSoon();
   location.hash = '#/history/' + sess.id;
   if (!edit) setTimeout(() => sheet(`<h3>Session saved 💪</h3>
     <div class="tiles">${tile(mins(sess) + 'm', 'duration')}${tile(nSets(sess), 'sets')}${tile(big(vol(sess)), S.units + ' volume')}</div>
@@ -1351,6 +1435,23 @@ function viewExercise(id) {
 }
 
 /* ================= More ================= */
+function cloudCard() {
+  const c = cloudCfg();
+  if (c) return `<div class="card">
+      <p style="margin:0 0 10px;font-size:15px"><b style="color:var(--acc)">✓ On.</b> Every change is saved, encrypted, to a secret Gist on your GitHub.${c.err ? `<br><span style="color:var(--amber)">${esc(c.err)}</span>` : ''}</p>
+      <button class="btn primary block" data-act="cloudNow">Back up now</button>
+      <button class="btn block" data-act="cloudSetup">Replace GitHub token</button>
+      <button class="btn block" data-act="cloudOff">Turn off</button></div>`;
+  return `<div class="card"><p style="margin:0 0 12px;font-size:14px;color:var(--mut)"><b style="color:var(--ink)">Your log only lives on this phone.</b> Turn this on and every session is saved, encrypted, to your GitHub account. If you lose your phone, you get everything back with your passcode.</p>
+      <button class="btn primary block" data-act="cloudSetup">Turn on automatic backup</button></div>`;
+}
+function tokenSteps() {
+  return `<ol class="steps" style="font-size:14px">
+    <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → new token</a> and sign in.</li>
+    <li>Name: <b>Lift Log</b>. Expiration: pick the <b>longest</b> option.</li>
+    <li>Under <b>Permissions → Account</b>, find <b>Gists</b> and set <b>Read and write</b>. Leave everything else.</li>
+    <li>Tap <b>Generate token</b>, copy it, and paste it below.</li></ol>`;
+}
 function viewMore() {
   return `<h1>More</h1>
     <div class="sec-head" style="margin-top:0"><h2>Coach</h2></div>
@@ -1372,8 +1473,10 @@ function viewMore() {
       <div class="set-line"><span>Change passcode</span><button class="btn sm" data-act="changePass">Change</button></div>
       <div class="set-line"><span>Lock now</span><button class="btn sm" data-act="lockNow">Lock</button></div>
     </div>
-    <div class="sec-head"><h2>Backup</h2><small>last: ${S.lastBackup ? ago(S.lastBackup) : 'never'}</small></div>
-    <div class="card"><p style="margin:0 0 12px;font-size:14px;color:var(--mut)">Your workouts live only on this phone. Export a backup now and then. Choose <b>Save to Files</b> or AirDrop it to your Mac. The backup includes your locked key, so you'll need your passcode to use it.</p>
+    <div class="sec-head"><h2>Automatic backup</h2>${cloudCfg() ? `<small>${cloudCfg().last ? 'last: ' + ago(cloudCfg().last) : 'pending'}</small>` : ''}</div>
+    ${cloudCard()}
+    <div class="sec-head"><h2>Backup file</h2><small>last: ${S.lastBackup ? ago(S.lastBackup) : 'never'}</small></div>
+    <div class="card"><p style="margin:0 0 12px;font-size:14px;color:var(--mut)">A copy you keep yourself: choose <b>Save to Files</b> or AirDrop it to your Mac. You'll need your passcode to use it.</p>
       <button class="btn primary block" data-act="exportJSON">Export backup</button>
       <button class="btn block" data-act="importJSON">Restore from backup</button>
       <button class="btn block" data-act="exportCSV">Export spreadsheet (CSV)</button></div>
@@ -1492,9 +1595,9 @@ async function wake(on) {
 document.addEventListener('visibilitychange', () => { if (!document.hidden && privKey && S.active) { wake(true); tick(); } });
 
 /* ================= Events ================= */
-async function afterUnlock() { await remember(); await loadProgramme(false); render(); loadProgramme(true); if (S.active && !S.active.editOf) wake(true); }
+async function afterUnlock() { const c = cloudCfg(); if (c && Date.now() - (c.last || 0) > 12 * 3600e3) cloudSoon(); await remember(); await loadProgramme(false); render(); loadProgramme(true); if (S.active && !S.active.editOf) wake(true); }
 function eraseAll() {
-  localStorage.removeItem(KEY); localStorage.removeItem(KEYK); localStorage.removeItem(PROGK); kv('del', 'sess').catch(() => {});
+  setCloud(null); localStorage.removeItem(KEY); localStorage.removeItem(KEYK); localStorage.removeItem(PROGK); kv('del', 'sess').catch(() => {});
   S = fresh(); privKey = null; P = null; progStatus = ''; location.hash = '#/today'; render();
 }
 const acts = {
@@ -1516,6 +1619,23 @@ const acts = {
   },
   forgot: () => { if (confirm("A passcode can't be recovered. You can erase this phone's data and start again, then restore a backup (using that backup's passcode) or set up fresh and send Claude your new link code. Erase now?") && confirm('Really erase everything on this phone?')) eraseAll(); },
   lockNow,
+  cloudSetup: () => sheet(`<h3>Automatic backup</h3><p class="empty" style="margin-top:-6px">One-off setup, about 2 minutes.</p>${tokenSteps()}
+    <input class="field" id="ghtok" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste token (github_pat_…)">
+    <div class="err" id="cerr"></div><button class="btn primary block" data-act="cloudGo">Turn on</button>`),
+  cloudGo: async () => {
+    const err = $('#cerr'); err.textContent = 'Checking and backing up…';
+    try { await cloudOn($('#ghtok').value); closeSheet(); toast('Automatic backup is on ✓'); render(); } catch (e) { err.textContent = e.message; }
+  },
+  cloudNow: () => cloudBackup(true),
+  cloudOff: () => { if (confirm('Turn off automatic backup? The last backup stays on GitHub.')) { setCloud(null); render(); } },
+  cloudRestoreSheet: () => sheet(`<h3>Restore from automatic backup</h3><p class="empty" style="margin-top:-6px">Use a GitHub token (make a new one if you need to) and the passcode you used on your old phone.</p>${tokenSteps()}
+    <input class="field" id="rtok" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste token (github_pat_…)">
+    <input class="field" id="rpass" type="password" placeholder="Passcode from your old phone" style="margin-top:8px">
+    <div class="err" id="rerr"></div><button class="btn primary block" data-act="cloudRestoreGo">Restore</button>`),
+  cloudRestoreGo: async () => {
+    const err = $('#rerr'); err.textContent = 'Restoring…';
+    try { const n = await cloudRestore($('#rtok').value, $('#rpass').value); closeSheet(); toast(`Restored ${n} sessions ✓`); await afterUnlock(); } catch (e) { err.textContent = e.message; }
+  },
   changePass: () => sheet(`<h3>Change passcode</h3><input class="field" id="cp0" type="password" placeholder="Current passcode"><input class="field" id="cp1" type="password" placeholder="New passcode (6+)" style="margin-top:8px"><input class="field" id="cp2" type="password" placeholder="Repeat new passcode" style="margin-top:8px"><div class="err" id="cperr"></div><button class="btn primary block" data-act="doChangePass">Change passcode</button>`),
   doChangePass: async () => {
     const o = $('#cp0').value, a = $('#cp1').value, b = $('#cp2').value, e = $('#cperr');
@@ -1694,6 +1814,7 @@ const within = (p, ms, v) => Promise.race([p, new Promise(r => setTimeout(() => 
     if (getK() && await within(recall(), 1500, false)) {
       try { await within(loadProgramme(false), 3000); } catch (e) {}
       render(); loadProgramme(true); if (S.active && !S.active.editOf) wake(true);
+      const c = cloudCfg(); if (c && Date.now() - (c.last || 0) > 12 * 3600e3) cloudSoon();
     } else render();
   } catch (e) { try { render(); } catch (e2) { bootFail(e2); } }
 })();
