@@ -313,7 +313,7 @@ ol.steps{padding-left:20px;line-height:1.6;margin:8px 0}
    - The programme is published encrypted (p/programme.enc) to this phone's
      public key; the private key is wrapped with the passcode. See tools/GYM.md.
    ===================================================================== */
-const VERSION = '2.9';
+const VERSION = '2.10';
 const KEY = 'liftlog.v2', KEYK = 'liftlog.key', PROGK = 'liftlog.prog';
 const DAY = 864e5;
 const CATS = ['Legs','Chest','Back','Shoulders','Arms','Core','Olympic','Conditioning','Other'];
@@ -1508,7 +1508,8 @@ function viewMore() {
     <div class="card"><ol class="steps"><li>Open this page in <b>Safari</b>.</li><li>Tap <b>Share</b> → <b>Add to Home Screen</b> → <b>Add</b>.</li></ol><small>${standalone() ? '✓ You are using the installed app.' : 'Once installed it works with no signal.'}</small></div>
     <div class="sec-head"><h2>Danger zone</h2></div>
     <button class="btn danger block" data-act="wipe">Erase all data on this phone</button>
-    <p class="empty" style="text-align:center;margin-top:20px">Lift Log ${VERSION} · ${S.sessions.length} sessions · key ${esc(getK().kid)}</p>`;
+    <button class="btn block" style="margin-top:20px" data-act="appUpdate">Check for app update</button>
+    <p class="empty" style="text-align:center;margin-top:12px">Lift Log ${VERSION} · ${S.sessions.length} sessions · key ${esc(getK().kid)}</p>`;
 }
 async function exportFile(name, text, type) {
   const file = new File([text], name, { type });
@@ -1626,6 +1627,12 @@ function eraseAll() {
 }
 const acts = {
   closeSheet,
+  appUpdate: async () => {
+    if (S.active) { toast('Finish your workout first.'); return; }
+    toast('Checking…');
+    try { const r = await navigator.serviceWorker.getRegistration(); if (r) await r.update(); const c = await caches.keys(); await Promise.all(c.map(k => caches.delete(k))); } catch (e) {}
+    location.reload();
+  },
   hideInstall: () => { S.hideInstall = true; save(); render(); },
   // lock
   doSetup: async () => {
@@ -2322,7 +2329,12 @@ addEventListener('unhandledrejection', e => bootFail(e.reason));
 setTimeout(() => { const v = document.getElementById('view'); if (v && !v.children.length) { try { render(); } catch (e) { bootFail(e); } } }, 4000);
 if ('serviceWorker' in navigator) addEventListener('load', () => {
   const had = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+    // a home-screen app on iPhone is usually resumed, not reopened, so look for a new version every time it comes back
+    const check = () => reg.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+    setInterval(check, 30 * 60e3);
+  }).catch(() => {});
   // a new version was installed: switch to it now unless you're mid-workout
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !S.active) location.reload(); });
 });
