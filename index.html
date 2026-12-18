@@ -261,6 +261,22 @@ ol.steps{padding-left:20px;line-height:1.6;margin:8px 0}
 .chk:active{transform:scale(.92)}
 .quick{display:flex;gap:8px;align-items:center}
 .quick input{flex:1}
+.tiles.t4{grid-template-columns:repeat(4,1fr)}.tiles.t4 .tile b{font-size:18px}
+.food-hero{display:flex;gap:14px;align-items:center}
+.kring{width:128px;height:128px;flex:none}
+.fh-side{flex:1;min-width:0}
+.fh-line{display:flex;justify-content:space-between;font-size:14px;color:var(--mut);margin-bottom:4px}.fh-line b{color:var(--ink)}
+.mac{margin-top:8px}.mac-top{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}.mac-top b{color:var(--ink);font-size:13px}.mac-top small{font-weight:500}
+.mac-bar{height:6px;border-radius:9px;background:#2b3038;margin-top:4px;overflow:hidden}.mac-bar i{display:block;height:100%;border-radius:9px}
+.snap-row{display:flex;gap:8px;margin:0 0 12px}.snap-row .snap{flex:2;min-height:58px;font-size:17px}.snap-row .snap2{flex:1;min-height:58px;font-size:14px}
+.flist{padding:4px 12px}
+.frow{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line);text-decoration:none;color:inherit}.frow:first-child{border-top:0}
+.frow img,.frow .fic{width:48px;height:48px;border-radius:10px;object-fit:cover;flex:none;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:20px}
+.fmid{flex:1;min-width:0}.fmid b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fmid small{color:var(--mut);font-size:13px}
+.fk{font-weight:800;font-size:16px}
+.daynav{display:flex;align-items:center;gap:4px;font-weight:600;font-size:14px}.daynav .icon{font-size:24px;padding:2px 10px}.daynav .icon:disabled{opacity:.25}
+.spin{display:inline-block;width:10px;height:10px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-1px}
+@keyframes spin{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -280,6 +296,7 @@ ol.steps{padding-left:20px;line-height:1.6;margin:8px 0}
   <a href="#/today" data-tab="today"><svg viewBox="0 0 24 24"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg>Today<i class="dot" hidden></i></a>
   <a href="#/programme" data-tab="programme"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Programme</a>
   <a href="#/history" data-tab="history"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>History</a>
+  <a href="#/food" data-tab="food"><svg viewBox="0 0 24 24"><path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 21V3c-2.5 1-4 3.5-4 7v3h4"/></svg>Food</a>
   <a href="#/progress" data-tab="progress"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 16l5-5 4 3 6-7"/></svg>Progress</a>
   <a href="#/more" data-tab="more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</a>
 </nav>
@@ -296,7 +313,7 @@ ol.steps{padding-left:20px;line-height:1.6;margin:8px 0}
    - The programme is published encrypted (p/programme.enc) to this phone's
      public key; the private key is wrapped with the passcode. See tools/GYM.md.
    ===================================================================== */
-const VERSION = '2.7';
+const VERSION = '2.8';
 const KEY = 'liftlog.v2', KEYK = 'liftlog.key', PROGK = 'liftlog.prog';
 const DAY = 864e5;
 const CATS = ['Legs','Chest','Back','Shoulders','Arms','Core','Olympic','Conditioning','Other'];
@@ -318,7 +335,7 @@ function fresh() {
   const exercises = [];
   for (const c in DEFAULT_EX) for (const n of DEFAULT_EX[c]) exercises.push({ id: slug(n), name: n, cat: c });
   return { v: 2, units: 'kg', round: 2.5, rest: 120, sound: true, askReady: false, lockAfter: 12, hideInstall: false, lastBackup: 0,
-    exercises, sessions: [], body: [], maxes: {}, skipped: {}, active: null };
+    exercises, sessions: [], body: [], maxes: {}, skipped: {}, active: null, food: [], foodCfg: { act: 1.55, protein: 2 } };
 }
 function load() {
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 2) return Object.assign(fresh(), s); } catch (e) {}
@@ -441,7 +458,7 @@ async function gh(tok, path, opt = {}) {
   return r.status === 204 ? null : r.json();
 }
 async function backupPayload() {
-  const data = { S: Object.assign({}, S, { active: null }), prog: JSON.parse(localStorage.getItem(PROGK) || 'null') };
+  const data = { S: Object.assign({}, S, { active: null }), prog: JSON.parse(localStorage.getItem(PROGK) || 'null'), ai: aiCfg() };
   return JSON.stringify({ v: 1, app: 'liftlog', at: Date.now(), kid: getK().kid, key: getK(), data: await sealToSelf(data, 'liftlog-backup-v1') });
 }
 let cloudBusy = false, cloudTimer = null;
@@ -483,6 +500,7 @@ async function cloudRestore(tok, pass) {
   const d = await openSealed(b.data, 'liftlog-backup-v1', pk);
   localStorage.setItem(KEYK, JSON.stringify(b.key));
   if (d.prog) localStorage.setItem(PROGK, JSON.stringify(d.prog));
+  if (d.ai) localStorage.setItem(AIK, JSON.stringify(d.ai));
   S = Object.assign(fresh(), d.S, { active: null }); save();
   privKey = pk;
   setCloud({ tok: await sealToSelf(tok, 'liftlog-token-v1'), gist: hit.id, last: b.at, err: '' });
@@ -668,9 +686,10 @@ function render() {
   else if (v === 'history') html = a ? viewSession(a) : viewHistory();
   else if (v === 'progress') html = a ? viewExercise(a) : viewProgress();
   else if (v === 'more') html = viewMore();
+  else if (v === 'food') html = viewFood();
   else html = S.active ? viewLogger() : viewToday();
   $('#view').innerHTML = html;
-  const tab = v === 'day' ? 'programme' : (['programme', 'history', 'progress', 'more'].includes(v) ? v : 'today');
+  const tab = v === 'day' ? 'programme' : (['programme', 'history', 'progress', 'more', 'food'].includes(v) ? v : 'today');
   document.querySelectorAll('#tabs a').forEach(el => el.classList.toggle('on', el.dataset.tab === tab));
   $('#tabs .dot').hidden = !S.active;
   tick();
@@ -858,7 +877,7 @@ function viewToday() {
     : cc && cc.err ? `<div class="banner"><div><b>Backup problem.</b> ${esc(cc.err)}</div><button class="btn sm primary" data-act="cloudSetup">Fix</button></div>` : '';
   return `<h1>Today</h1>${installHint()}${backup}
     <div class="week">${strip}</div>
-    ${progCard()}${main}${weekCard}${bwCard}
+    ${progCard()}${main}${foodTodayCard()}${weekCard}${bwCard}
     <button class="btn block" data-act="startEmpty">Start a free workout</button>
     <div class="btn-row" style="margin-top:0"><button class="btn" data-act="plates">Plate calc</button><button class="btn" data-act="oneRM">1RM calc</button></div>`;
 }
@@ -1388,6 +1407,7 @@ function viewProgress() {
   return `<h1>Progress</h1>
     <div class="tiles">${tile(S.sessions.filter(s => s.start > now - 30 * DAY).length, 'sessions, 30 days')}${tile(fmt(Math.round(S.sessions.filter(s => s.start >= w0 - 49 * DAY).length / 8 * 10) / 10), 'per week (8 wk)')}${tile(S.sessions.length, 'all time')}</div>
     ${bodyCard()}
+    ${foodProgressCard()}
     <div class="sec-head"><h2>Your exercises</h2><small>first → latest</small></div>
     ${trends.length ? `<div class="trend-grid">${trends.map(card).join('')}</div>` : '<p class="empty">Log a session and each exercise gets its own trend here.</p>'}
     ${pctIds.length ? `<div class="sec-head"><h2>Maxes</h2><small>used for % loads</small></div><div class="card ex-list">${pctIds.map(id => { const mi = maxInfo(id); return `<a href="#" data-act="editMax" data-id="${id}"><div>${esc(exName(id))}<small>${mi.src || 'not set'}</small></div><div class="val">${mi.used ? fmt(mi.used) + (mi.locked ? ' 🔒' : '') : '<span class="pill amber">set</span>'}</div></a>`; }).join('')}</div>` : ''}
@@ -1473,6 +1493,10 @@ function viewMore() {
       <div class="set-line"><span>Change passcode</span><button class="btn sm" data-act="changePass">Change</button></div>
       <div class="set-line"><span>Lock now</span><button class="btn sm" data-act="lockNow">Lock</button></div>
     </div>
+    <div class="sec-head"><h2>Photo food tracking</h2></div>
+    <div class="card"><p style="margin:0 0 12px;font-size:14px;color:var(--mut)">${aiCfg() ? '<b style="color:var(--acc)">✓ On.</b> Photos are read by Claude with your own key.' : 'Snap a meal and it logs calories and macros by itself.'}</p>
+      <button class="btn ${aiCfg() ? '' : 'primary '}block" data-act="aiSetup">${aiCfg() ? 'Replace Claude key' : 'Set up'}</button>
+      <button class="btn block" data-act="foodTargets">Calorie &amp; protein targets</button></div>
     <div class="sec-head"><h2>Automatic backup</h2>${cloudCfg() ? `<small>${cloudCfg().last ? 'last: ' + ago(cloudCfg().last) : 'pending'}</small>` : ''}</div>
     ${cloudCard()}
     <div class="sec-head"><h2>Backup file</h2><small>last: ${S.lastBackup ? ago(S.lastBackup) : 'never'}</small></div>
@@ -1595,9 +1619,9 @@ async function wake(on) {
 document.addEventListener('visibilitychange', () => { if (!document.hidden && privKey && S.active) { wake(true); tick(); } });
 
 /* ================= Events ================= */
-async function afterUnlock() { const c = cloudCfg(); if (c && Date.now() - (c.last || 0) > 12 * 3600e3) cloudSoon(); await remember(); await loadProgramme(false); render(); loadProgramme(true); if (S.active && !S.active.editOf) wake(true); }
+async function afterUnlock() { const c = cloudCfg(); if (c && Date.now() - (c.last || 0) > 12 * 3600e3) cloudSoon(); await remember(); await loadProgramme(false); render(); loadProgramme(true); if (S.active && !S.active.editOf) wake(true); retryQueued(); }
 function eraseAll() {
-  setCloud(null); localStorage.removeItem(KEY); localStorage.removeItem(KEYK); localStorage.removeItem(PROGK); kv('del', 'sess').catch(() => {});
+  setCloud(null); localStorage.removeItem(KEY); localStorage.removeItem(KEYK); localStorage.removeItem(PROGK); localStorage.removeItem(AIK); localStorage.removeItem(THUMBK); kv('del', 'sess').catch(() => {});
   S = fresh(); privKey = null; P = null; progStatus = ''; location.hash = '#/today'; render();
 }
 const acts = {
@@ -1806,6 +1830,365 @@ $('#importFile').addEventListener('change', async e => {
   } catch (err) { toast("That file isn't a Lift Log backup"); }
 });
 
+/* ================= Food =================
+   Snap a photo of a meal: it's shrunk on the phone, sent to Claude (your own API key, straight
+   from this phone), and the dishes, calories and macros come back and are logged by themselves.
+   The key is stored sealed to this phone's key, like the GitHub token. With no signal the photo
+   waits on the phone and is read as soon as you're back online. */
+const AIK = 'liftlog.ai', THUMBK = 'liftlog.thumbs', FOOD_MODEL = 'claude-opus-5-5';
+const MEALS = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
+const PORTIONS = [0.5, 0.75, 1, 1.25, 1.5, 2];
+const aiCfg = () => { try { return JSON.parse(localStorage.getItem(AIK)) || null; } catch (e) { return null; } };
+const thumbs = () => { try { return JSON.parse(localStorage.getItem(THUMBK)) || {}; } catch (e) { return {}; } };
+function setThumb(id, url) {
+  const t = thumbs(); t[id] = url;
+  const keep = new Set(S.food.slice().sort((a, b) => b.t - a.t).slice(0, 80).map(f => f.id));
+  for (const k in t) if (!keep.has(k) && k !== id) delete t[k];
+  try { localStorage.setItem(THUMBK, JSON.stringify(t)); } catch (e) {}
+}
+if (!Array.isArray(S.food)) S.food = [];
+if (!S.foodCfg) S.foodCfg = { act: 1.55, protein: 2.0 };
+let foodDay = null, foodClient = null;
+
+const mealFor = t => { const d = new Date(t), h = d.getHours() + d.getMinutes() / 60; return h < 10.5 ? 'Breakfast' : h < 14.5 ? 'Lunch' : h >= 17 && h < 21.5 ? 'Dinner' : 'Snacks'; };
+const fTot = f => { const m = f.mult || 1, s = { kcal: 0, p: 0, c: 0, f: 0 }; for (const i of f.items || []) { s.kcal += (i.kcal || 0) * m; s.p += (i.p || 0) * m; s.c += (i.c || 0) * m; s.f += (i.f || 0) * m; } return s; };
+const dayFood = t0 => S.food.filter(f => startOfDay(f.t) === t0).sort((a, b) => a.t - b.t);
+function dayTot(t0) { const s = { kcal: 0, p: 0, c: 0, f: 0, n: 0, pend: 0 }; for (const f of dayFood(t0)) { if (f.status && f.status !== 'ok') { s.pend++; continue; } const x = fTot(f); s.kcal += x.kcal; s.p += x.p; s.c += x.c; s.f += x.f; s.n++; } return s; }
+const kc = n => Math.round(n).toLocaleString();
+
+/* ---------- targets: your energy use from your own data ---------- */
+function bwAvg(at) { const w = S.body.filter(b => b.t <= at && b.t > at - 7 * DAY); if (!w.length) { const l = S.body.filter(b => b.t <= at).sort((a, b) => b.t - a.t)[0]; return l ? l.w : null; } return w.reduce((a, b) => a + b.w, 0) / w.length; }
+function slope(pts) { // kg per day, least squares
+  if (pts.length < 2) return null;
+  const n = pts.length, mx = pts.reduce((a, p) => a + p.x, 0) / n, my = pts.reduce((a, p) => a + p.y, 0) / n;
+  let num = 0, den = 0; for (const p of pts) { num += (p.x - mx) * (p.y - my); den += (p.x - mx) ** 2; }
+  return den ? num / den : null;
+}
+function foodTargets() {
+  const c = S.foodCfg, now = Date.now(), kg0 = bwAvg(now), toKg = S.units === 'lb' ? 0.4536 : 1;
+  const kg = kg0 == null ? null : kg0 * toKg;
+  const out = { kg, ready: !!(kg && c.sex && c.age && c.height) };
+  if (!out.ready && !c.kcal) return out;
+  let bmr = null, tdee0 = null;
+  if (out.ready) { bmr = 10 * kg + 6.25 * c.height - 5 * c.age + (c.sex === 'm' ? 5 : -161); tdee0 = bmr * (c.act || 1.55); }
+  // adaptive maintenance: what you actually ate minus what the scale says you stored or lost
+  const since = startOfDay(now) - 28 * DAY, days = new Map();
+  for (const f of S.food) if (f.t >= since && f.t < startOfDay(now) && (!f.status || f.status === 'ok')) days.set(startOfDay(f.t), (days.get(startOfDay(f.t)) || 0) + fTot(f).kcal);
+  const logged = [...days.values()].filter(k => k >= 800);
+  const wpts = S.body.filter(b => b.t >= since).map(b => ({ x: b.t / DAY, y: b.w * toKg }));
+  let adapt = null;
+  if (logged.length >= 14 && wpts.length >= 4 && (wpts[wpts.length - 1].x - wpts[0].x) >= 10) {
+    const intake = logged.reduce((a, b) => a + b, 0) / logged.length, sl = slope(wpts.sort((a, b) => a.x - b.x));
+    if (sl != null) { adapt = intake - sl * 7700; if (bmr) adapt = Math.min(bmr * 2.6, Math.max(bmr * 1.1, adapt)); }
+  }
+  const wt = adapt == null ? 0 : tdee0 == null ? 1 : Math.min(1, (logged.length - 7) / 21);
+  const maint = adapt == null ? tdee0 : tdee0 == null ? adapt : tdee0 * (1 - wt) + adapt * wt;
+  const goal = S.bwGoal || 'keep', adj = !kg ? 0 : goal === 'lose' ? -kg * 0.005 * 7700 / 7 : goal === 'gain' ? kg * 0.0025 * 7700 / 7 : 0;
+  let kcal = c.kcal || (maint ? Math.round((maint + adj) / 10) * 10 : null);
+  const p = kg ? Math.round(kg * (c.protein || 2)) : Math.round((kcal || 2000) * 0.3 / 4);
+  const fat = kg ? Math.round(kg * 0.9) : Math.round((kcal || 2000) * 0.28 / 9);
+  const carbs = kcal ? Math.max(0, Math.round((kcal - p * 4 - fat * 9) / 4)) : null;
+  return Object.assign(out, { bmr, tdee0, adapt, maint, wt, logged: logged.length, goal, adj, kcal, p, fat, carbs });
+}
+
+/* ---------- photos ---------- */
+function loadImg(file) { return new Promise((res, rej) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { res(im); setTimeout(() => URL.revokeObjectURL(u), 1000); }; im.onerror = () => rej(new Error("Couldn't open that photo.")); im.src = u; }); }
+function shrink(im, max, q) {
+  const s = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), w = Math.round(im.naturalWidth * s), h = Math.round(im.naturalHeight * s);
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(im, 0, 0, w, h);
+  return cv.toDataURL('image/jpeg', q);
+}
+function square(im, n) {
+  const s = Math.min(im.naturalWidth, im.naturalHeight), cv = document.createElement('canvas'); cv.width = cv.height = n;
+  cv.getContext('2d').drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, 0, 0, n, n);
+  return cv.toDataURL('image/jpeg', 0.7);
+}
+
+/* ---------- Claude ---------- */
+const FOOD_SYS = `You are an expert sports dietitian who estimates food from photos and descriptions for a UK athlete's calorie tracker.
+Identify every food and drink that will be eaten, estimate each portion in grams from visual cues (plate and cutlery size, packaging, hand size), and give calories, protein, carbohydrate and fat for that portion. Use UK portion norms and UK/McCance & Widdowson style values.
+Be realistic rather than conservative: include cooking oil, butter, dressings, sauces and sugary drinks you can see or that the dish almost always contains. If a nutrition label or menu with calories is visible, use those numbers. If the description gives quantities or corrections, they override what you see.
+Name items plainly, as a person would ("Chicken breast, grilled"). portion is a short human description ("1 medium fillet", "2 slices"). meal_name is a short title for the whole plate.
+confidence is high when the food and portion are clear, low when much is hidden or ambiguous; put the main uncertainty in note in one short sentence, or leave note empty.
+If there is no food or drink, return an empty items list and say so in note.`;
+const FOOD_SCHEMA = {
+  type: 'object', additionalProperties: false, required: ['meal_name', 'items', 'confidence', 'note'],
+  properties: {
+    meal_name: { type: 'string' },
+    confidence: { type: 'string', enum: ['low', 'medium', 'high'] },
+    note: { type: 'string' },
+    items: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['name', 'portion', 'grams', 'kcal', 'protein_g', 'carbs_g', 'fat_g'],
+      properties: { name: { type: 'string' }, portion: { type: 'string' }, grams: { type: 'number' }, kcal: { type: 'number' }, protein_g: { type: 'number' }, carbs_g: { type: 'number' }, fat_g: { type: 'number' } } } }
+  }
+};
+async function aiClient() {
+  if (foodClient) return foodClient;
+  const c = aiCfg(); if (!c) throw Object.assign(new Error('Add your Claude key first.'), { nokey: true });
+  const key = await openSealed(c.key, 'liftlog-ai-v1');
+  const { default: Anthropic } = await import('./vendor/anthropic-sdk-1.22.0.mjs');
+  foodClient = new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true, timeout: 120e3, maxRetries: 2 });
+  return foodClient;
+}
+async function analyseFood(img, text) {
+  const client = await aiClient(), content = [];
+  if (img) content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: img.replace(/^data:image\/jpeg;base64,/, '') } });
+  content.push({ type: 'text', text: img ? (text ? `Log this. Extra detail from me: ${text}` : 'Log this.') : `Log this: ${text}` });
+  const msg = await client.beta.messages.create({
+    model: FOOD_MODEL, max_tokens: 8000,
+    betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
+    output_config: { effort: 'medium', format: { type: 'json_schema', schema: FOOD_SCHEMA } },
+    system: FOOD_SYS, messages: [{ role: 'user', content }]
+  });
+  if (msg.stop_reason === 'refusal') throw new Error("Claude wouldn't read that one. Add it by typing instead.");
+  if (msg.stop_reason === 'max_tokens') throw new Error('That one was too long to read. Try again or describe it.');
+  const tb = msg.content.find(b => b.type === 'text'); if (!tb) throw new Error('No answer came back. Try again.');
+  const r = JSON.parse(tb.text);
+  return { name: r.meal_name, conf: r.confidence, note: r.note, items: r.items.map(i => ({ name: i.name, portion: i.portion, g: Math.round(i.grams), kcal: Math.round(i.kcal), p: +i.protein_g.toFixed(1), c: +i.carbs_g.toFixed(1), f: +i.fat_g.toFixed(1) })) };
+}
+const offline = e => navigator.onLine === false || (e && (e.name === 'APIConnectionError' || e.name === 'APIConnectionTimeoutError' || e instanceof TypeError));
+function aiErr(e) {
+  if (e.nokey) return e.message;
+  if (e.status === 401 || e.status === 403) return 'Claude turned your key down. Replace it in More → Photo food tracking.';
+  if (e.status === 400 && /credit|balance|billing/i.test(e.message)) return 'Your Claude account is out of credit. Top up at console.anthropic.com.';
+  if (e.status === 429) return 'Too many at once. It will try again shortly.';
+  if (e.status >= 500) return 'Claude is busy right now. Tap to try again.';
+  return e.message || 'Something went wrong. Tap to try again.';
+}
+const busy = new Set();
+async function runFood(id) {
+  if (busy.has(id) || !privKey) return;
+  const f = S.food.find(x => x.id === id); if (!f || f.status === 'ok') return;
+  if (navigator.onLine === false) { f.status = 'queued'; save(); return refreshFood(); }
+  busy.add(id); f.status = 'busy'; refreshFood();
+  try {
+    const img = f.hasImg ? await kv('get', 'img:' + id) : null;
+    const r = await analyseFood(img, f.desc || '');
+    const g = S.food.find(x => x.id === id); if (!g) return;
+    if (!r.items.length) { g.status = 'error'; g.err = r.note || "Couldn't see any food in that photo."; }
+    else { Object.assign(g, { name: r.name, items: r.items, conf: r.conf, note: r.note, status: 'ok', err: '' }); if (S.foodCfg.firstDone !== 1) S.foodCfg.firstDone = 1; toast(`${r.name}: ${kc(fTot(g).kcal)} kcal logged`); }
+  } catch (e) {
+    const g = S.food.find(x => x.id === id);
+    if (g) { if (offline(e)) { g.status = 'queued'; g.err = ''; } else { g.status = e.status === 429 ? 'queued' : 'error'; g.err = aiErr(e); } }
+    if (e.status === 401 || e.status === 403) foodClient = null;
+  } finally { busy.delete(id); save(); refreshFood(); }
+}
+function retryQueued() { if (!privKey || !aiCfg()) return; for (const f of S.food) if (f.status === 'queued' || f.status === 'busy') runFood(f.id); }
+addEventListener('online', retryQueued);
+function refreshFood() { const v = route().v; if (v === 'food' || (v === 'today' && !S.active) || (v === 'progress' && !route().a)) { if ($('#sheet').hidden) render(); } }
+function foodTime() { const n = Date.now(); if (!foodDay || foodDay === startOfDay(n)) return n; return foodDay + (n - startOfDay(n)); }
+
+async function addPhoto(file) {
+  if (!aiCfg()) { aiSetup(); return; }
+  let im; try { im = await loadImg(file); } catch (e) { toast(e.message); return; }
+  const id = uid(), t = foodTime();
+  const big2 = shrink(im, 1280, 0.85);
+  setThumb(id, square(im, 120));
+  try { await kv('put', 'img:' + id, big2); } catch (e) { toast('Phone storage is full.'); return; }
+  S.food.push({ id, t, meal: mealFor(t), name: 'Reading your photo…', items: [], mult: 1, src: 'photo', hasImg: true, status: 'busy' });
+  save(); if (route().v !== 'food') location.hash = '#/food'; else render();
+  pruneImgs();
+  runFood(id);
+}
+function addText(desc) {
+  desc = desc.trim(); if (!desc) return;
+  if (!aiCfg()) { aiSetup(); return; }
+  const id = uid(), t = foodTime();
+  S.food.push({ id, t, meal: mealFor(t), name: desc.length > 40 ? desc.slice(0, 38) + '…' : desc, desc, items: [], mult: 1, src: 'text', status: 'busy' });
+  save(); render(); runFood(id);
+}
+async function pruneImgs() { // keep the full photos of the last 40 meals so you can correct them; thumbnails stay
+  const keep = new Set(S.food.filter(f => f.hasImg).sort((a, b) => b.t - a.t).slice(0, 40).map(f => f.id));
+  for (const f of S.food) if (f.hasImg && !keep.has(f.id) && f.status === 'ok') { f.hasImg = false; kv('del', 'img:' + f.id).catch(() => {}); }
+}
+function recents() {
+  const seen = new Set(), out = [];
+  for (const f of S.food.slice().sort((a, b) => b.t - a.t)) { if (f.status && f.status !== 'ok') continue; const k = f.name.toLowerCase(); if (seen.has(k)) continue; seen.add(k); out.push(f); if (out.length >= 12) break; }
+  return out;
+}
+
+/* ---------- views ---------- */
+function macroBar(l, v, t, col) {
+  const pct = t ? Math.min(100, v / t * 100) : 0;
+  return `<div class="mac"><div class="mac-top"><span>${l}</span><b>${Math.round(v)}<small>${t ? ' / ' + t : ''} g</small></b></div><div class="mac-bar"><i style="width:${pct}%;background:${col}"></i></div></div>`;
+}
+function kcalRing(v, t) {
+  const r = 52, c = 2 * Math.PI * r, f = t ? Math.min(1, v / t) : 0, over = t && v > t;
+  const left = t ? Math.round(t - v) : null;
+  return `<svg class="kring" viewBox="0 0 128 128"><circle cx="64" cy="64" r="${r}" fill="none" stroke="#2b3038" stroke-width="11"/>${f > 0 ? '' : '<!--'}<circle cx="64" cy="64" r="${r}" fill="none" stroke="${over ? '#ffb547' : '#c6f135'}" stroke-width="11" stroke-linecap="round" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 64 64)"/>${f > 0 ? '' : '-->'}
+    <text x="64" y="62" text-anchor="middle" font-size="25" font-weight="800" fill="#eef0f2">${left == null ? kc(v) : kc(Math.abs(left))}</text>
+    <text x="64" y="82" text-anchor="middle" font-size="12" fill="#8d959e">${left == null ? 'kcal eaten' : over ? 'kcal over' : 'kcal left'}</text></svg>`;
+}
+function foodRow(f) {
+  const th = thumbs()[f.id], x = fTot(f);
+  const st = f.status === 'busy' ? '<span class="pill grey"><i class="spin"></i> Reading…</span>'
+    : f.status === 'queued' ? '<span class="pill grey">Waiting for signal</span>'
+    : f.status === 'error' ? '<span class="pill amber">Tap to fix</span>' : '';
+  return `<a class="frow" href="#" data-act="foodEdit" data-id="${f.id}">
+    ${th ? `<img src="${th}" alt="">` : `<div class="fic">${f.src === 'quick' ? '✎' : f.src === 'text' ? '✍︎' : '🍽'}</div>`}
+    <div class="fmid"><b>${esc(f.name)}</b><small>${st || `${Math.round(x.p)}P · ${Math.round(x.c)}C · ${Math.round(x.f)}F${(f.mult || 1) !== 1 ? ' · ×' + f.mult : ''}${f.conf === 'low' ? ' · <span style="color:var(--amber)">check</span>' : ''}`}</small></div>
+    <div class="fk">${f.status && f.status !== 'ok' ? '' : kc(x.kcal)}</div></a>`;
+}
+function snapButtons() {
+  return `<div class="snap-row"><label class="btn primary snap"><input type="file" accept="image/*" capture="environment" data-food="photo" hidden>📷 Snap food</label>
+    <label class="btn snap2"><input type="file" accept="image/*" data-food="photo" hidden>🖼 Library</label></div>`;
+}
+function viewFood() {
+  const t0 = foodDay || startOfDay(Date.now()), isToday = t0 === startOfDay(Date.now());
+  const T = foodTargets(), d = dayTot(t0), items = dayFood(t0), rec = recents();
+  const dayLbl = isToday ? 'Today' : t0 === startOfDay(Date.now()) - DAY ? 'Yesterday' : dstr(t0, { weekday: 'long', day: 'numeric', month: 'short' });
+  const setup = !aiCfg() ? `<div class="card hero"><div class="eyebrow">One-time setup</div><h2 style="margin:6px 0 6px">Turn on photo tracking</h2>
+      <p style="margin:0 0 12px;font-size:15px">Take a photo of any meal and it's logged for you: every item, calories, protein, carbs and fat. It takes 2 minutes to connect your own Claude key.</p>
+      <button class="btn primary block" data-act="aiSetup">Set up</button></div>` : '';
+  const tgt = !T.kcal ? `<div class="banner"><div><b>Set your targets.</b> A few details and your calories and protein are worked out from your own weight.</div><button class="btn sm primary" data-act="foodTargets">Set</button></div>` : '';
+  const hero = `<div class="card food-hero">${kcalRing(d.kcal, T.kcal)}
+      <div class="fh-side"><div class="fh-line"><span>Eaten</span><b>${kc(d.kcal)}</b></div><div class="fh-line"><span>Target</span><b>${T.kcal ? kc(T.kcal) : '–'}</b></div>
+      ${macroBar('Protein', d.p, T.p, '#c6f135')}${macroBar('Carbs', d.c, T.carbs, '#7cc4ff')}${macroBar('Fat', d.f, T.fat, '#ffb547')}</div></div>`;
+  const groups = MEALS.map(m => { const g = items.filter(f => f.meal === m); if (!g.length) return ''; const k = g.reduce((a, f) => a + (f.status && f.status !== 'ok' ? 0 : fTot(f).kcal), 0);
+    return `<div class="sec-head"><h2>${m}</h2><small>${kc(k)} kcal</small></div><div class="card flist">${g.map(foodRow).join('')}</div>`; }).join('');
+  return `<div class="ex-top" style="align-items:center"><h1 style="flex:1">Food</h1>
+      <div class="daynav"><button class="icon" data-act="foodDay" data-d="-1" aria-label="Previous day">‹</button><span>${dayLbl}</span><button class="icon" data-act="foodDay" data-d="1" aria-label="Next day" ${isToday ? 'disabled' : ''}>›</button></div></div>
+    ${setup}${tgt}${hero}
+    ${snapButtons()}
+    <div class="quick" style="margin:0 0 12px"><input class="field" id="foodTxt" placeholder="Or type it: 2 eggs on toast, latte" enterkeyhint="done"><button class="btn" data-act="foodText">Add</button></div>
+    ${rec.length ? `<div class="chips">${rec.map(f => `<button data-act="foodAgain" data-id="${f.id}">${esc(f.name.length > 22 ? f.name.slice(0, 21) + '…' : f.name)} · ${kc(fTot(f).kcal)}</button>`).join('')}</div>` : ''}
+    ${groups || `<p class="empty">Nothing logged ${isToday ? 'yet today' : 'on this day'}. Snap your next meal before you eat it.</p>`}
+    <div class="btn-row"><button class="btn" data-act="foodQuick">Quick add calories</button><button class="btn" data-act="foodTargets">Targets</button></div>`;
+}
+function foodTodayCard() {
+  if (!aiCfg() && !S.food.length) return '';
+  const T = foodTargets(), d = dayTot(startOfDay(Date.now()));
+  return `<a class="card" href="#/food" style="display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit">
+    <div style="flex:1"><div class="eyebrow" style="color:var(--mut)">Food today</div><b style="font-size:20px">${kc(d.kcal)}</b><small> / ${T.kcal ? kc(T.kcal) : '–'} kcal</small><br>
+    <small>Protein ${Math.round(d.p)}${T.p ? ' / ' + T.p : ''} g${d.pend ? ` · ${d.pend} reading` : ''}</small></div>
+    <span class="btn sm primary">📷 Snap</span></a>`;
+}
+function foodProgressCard() {
+  if (!S.food.length) return '';
+  const T = foodTargets(), t0 = startOfDay(Date.now()), bars = [];
+  for (let k = 13; k >= 0; k--) { const t = t0 - k * DAY; bars.push({ label: dstr(t, { day: 'numeric' }), v: Math.round(dayTot(t).kcal) }); }
+  const wk = []; for (let k = 1; k <= 7; k++) { const x = dayTot(t0 - k * DAY); if (x.kcal >= 800) wk.push(x); }
+  const avg = wk.length ? wk.reduce((a, x) => a + x.kcal, 0) / wk.length : null, avgP = wk.length ? wk.reduce((a, x) => a + x.p, 0) / wk.length : null;
+  return `<div class="card"><h2>Calories</h2><small>Last 14 days${T.kcal ? ` · target ${kc(T.kcal)} kcal` : ''}</small>${barChart(bars)}
+    <div class="tiles" style="margin:10px 0 0">${tile(avg ? kc(avg) : '–', 'avg kcal (7 days)')}${tile(avgP ? Math.round(avgP) + ' g' : '–', 'avg protein')}${tile(T.maint ? kc(Math.round(T.maint / 10) * 10) : '–', T.adapt != null ? 'your maintenance' : 'est. maintenance')}</div>
+    ${T.adapt != null ? `<small style="display:block;margin-top:8px">Maintenance is learnt from what you ate and how your weight moved over ${T.logged} logged days.</small>` : `<small style="display:block;margin-top:8px">Log food and weigh in for 2 weeks and this switches from a formula to your real burn.</small>`}</div>`;
+}
+
+/* ---------- sheets ---------- */
+function aiSetup() {
+  sheet(`<h3>Photo food tracking</h3>
+    <p style="margin:0 0 10px;font-size:14px;color:var(--mut)">Photos are read by Claude using your own key. It costs a few pence per photo, billed to your Anthropic account. Photos go straight from this phone to Anthropic and nowhere else.</p>
+    <ol class="steps" style="font-size:14px">
+      <li>Open <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a> and sign up or sign in.</li>
+      <li>Go to <b>Billing</b> and add some credit (£5 lasts for well over 100 meals).</li>
+      <li>Go to <b>API keys</b> → <b>Create key</b>, name it <b>Lift Log</b>, and copy it.</li>
+      <li>Paste it below.</li></ol>
+    <input class="field" id="aiKey" placeholder="sk-ant-…" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="err" id="err"></div>
+    <button class="btn primary block" data-act="aiSave">Save key</button>
+    ${aiCfg() ? '<button class="btn block" data-act="aiOff">Remove key</button>' : ''}
+    <button class="btn block" data-act="closeSheet">Cancel</button>`);
+}
+function targetsSheet() {
+  const c = S.foodCfg, T = foodTargets();
+  const how = T.ready ? `<div class="notebox" style="font-size:13px">Body weight ${fmt1(T.kg)} kg (7-day average) · resting burn ${kc(T.bmr)} kcal · × activity = ${kc(T.tdee0)} kcal${T.adapt != null ? ` · learnt from your log: ${kc(T.adapt)} kcal (${Math.round(T.wt * 100)}% weight)` : ''} · goal: ${T.goal === 'lose' ? 'lose ~0.5% a week' : T.goal === 'gain' ? 'gain ~0.25% a week' : 'maintain'} (${T.adj ? (T.adj > 0 ? '+' : '−') + kc(Math.abs(T.adj)) : '±0'} kcal) · protein ${c.protein || 2} g per kg, fat 0.9 g per kg, carbs the rest. Change the goal on the Bodyweight card in Progress.</div>` : (T.kg ? '' : '<div class="notebox" style="font-size:13px">Weigh in on the Today screen so targets can use your weight.</div>');
+  sheet(`<h3>Your targets</h3>
+    <div class="set-line"><span>Sex</span><div class="seg" style="width:150px"><button class="${c.sex === 'm' ? 'on' : ''}" data-act="fcSet" data-k="sex" data-v="m">Male</button><button class="${c.sex === 'f' ? 'on' : ''}" data-act="fcSet" data-k="sex" data-v="f">Female</button></div></div>
+    <div class="set-line"><span>Age</span><input class="field" style="width:110px" id="fcAge" inputmode="numeric" value="${c.age || ''}"></div>
+    <div class="set-line"><span>Height (cm)</span><input class="field" style="width:110px" id="fcHt" inputmode="decimal" value="${c.height || ''}"></div>
+    <div class="set-line"><span>Activity outside the gym</span><select class="field" style="width:150px" id="fcAct">${[[1.4, 'Mostly sitting'], [1.55, 'On my feet some'], [1.7, 'Active job'], [1.85, 'Very active']].map(([v, l]) => `<option value="${v}"${v === (c.act || 1.55) ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
+    <div class="set-line"><span>Protein (g per kg)</span><select class="field" style="width:110px" id="fcPro">${[1.6, 1.8, 2.0, 2.2, 2.4].map(v => `<option value="${v}"${v === (c.protein || 2) ? ' selected' : ''}>${v}</option>`).join('')}</select></div>
+    <div class="set-line"><span>Fixed calories (optional)</span><input class="field" style="width:110px" id="fcKcal" inputmode="numeric" placeholder="auto" value="${c.kcal || ''}"></div>
+    ${how}
+    <button class="btn primary block" data-act="fcSave">Save</button><button class="btn block" data-act="closeSheet">Cancel</button>`);
+}
+function foodEdit(id) {
+  const f = S.food.find(x => x.id === id); if (!f) return;
+  const x = fTot(f), th = thumbs()[id], m = f.mult || 1;
+  sheet(`<div class="ex-top" style="gap:12px;align-items:center">${th ? `<img src="${th}" alt="" style="width:64px;height:64px;border-radius:12px;object-fit:cover">` : ''}
+      <div style="flex:1"><h3 style="margin:0">${esc(f.name)}</h3><small>${dstr(f.t)} · ${new Date(f.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</small></div></div>
+    ${f.status === 'error' ? `<div class="notebox" style="color:var(--amber)">${esc(f.err)}</div>` : ''}
+    ${f.status === 'ok' || !f.status ? `<div class="tiles t4" style="margin:12px 0">${tile(kc(x.kcal), 'kcal')}${tile(Math.round(x.p) + 'g', 'protein')}${tile(Math.round(x.c) + 'g', 'carbs')}${tile(Math.round(x.f) + 'g', 'fat')}</div>
+      ${f.note ? `<small style="display:block;margin-bottom:8px">${f.conf === 'low' ? '⚠︎ ' : ''}${esc(f.note)}</small>` : ''}
+      <ul class="setlist">${f.items.map((i, k) => `<li><span>${esc(i.name)}<br><small style="color:var(--mut)">${esc(i.portion || '')}${i.g ? ' · ' + Math.round(i.g * m) + ' g' : ''}</small></span><span style="display:flex;gap:10px;align-items:center">${kc(i.kcal * m)} kcal<button class="icon" data-act="foodItemDel" data-id="${id}" data-k="${k}" aria-label="Remove">✕</button></span></li>`).join('')}</ul>
+      <div class="eyebrow" style="color:var(--mut);margin:14px 0 6px">How much did you eat?</div>
+      <div class="chips">${PORTIONS.map(p => `<button class="${p === m ? 'on' : ''}" data-act="foodMult" data-id="${id}" data-m="${p}">${p === 1 ? 'All of it' : '×' + p}</button>`).join('')}</div>` : ''}
+    <div class="eyebrow" style="color:var(--mut);margin:6px 0 6px">${f.src === 'quick' ? 'Change it' : 'Something wrong? Tell Claude'}</div>
+    <div class="quick"><input class="field" id="foodFix" placeholder="${f.src === 'quick' ? 'kcal' : 'e.g. it was 3 eggs, no butter'}" ${f.src === 'quick' ? 'inputmode="numeric"' : ''}><button class="btn primary" data-act="foodFix" data-id="${id}">${f.src === 'quick' ? 'Save' : 'Fix'}</button></div>
+    <div class="set-line" style="margin-top:10px"><span>Meal</span><select class="field" style="width:150px" id="foodMeal" data-id="${id}">${MEALS.map(mm => `<option${mm === f.meal ? ' selected' : ''}>${mm}</option>`).join('')}</select></div>
+    <div class="btn-row">${f.status === 'error' || f.status === 'queued' ? `<button class="btn primary" data-act="foodRetry" data-id="${id}">Try again</button>` : `<button class="btn" data-act="foodAgain" data-id="${id}">Log again now</button>`}<button class="btn danger" data-act="foodDel" data-id="${id}">Delete</button></div>
+    <button class="btn block" data-act="closeSheet">Done</button>`);
+}
+function quickSheet() {
+  sheet(`<h3>Quick add</h3>
+    <input class="field" id="qName" placeholder="Name (optional)">
+    <div class="quick" style="margin-top:8px"><input class="field" id="qK" inputmode="numeric" placeholder="kcal"><input class="field" id="qP" inputmode="decimal" placeholder="protein g"></div>
+    <div class="quick" style="margin-top:8px"><input class="field" id="qC" inputmode="decimal" placeholder="carbs g"><input class="field" id="qF" inputmode="decimal" placeholder="fat g"></div>
+    <button class="btn primary block" style="margin-top:12px" data-act="foodQuickSave">Add</button><button class="btn block" data-act="closeSheet">Cancel</button>`);
+}
+
+Object.assign(acts, {
+  aiSetup,
+  aiSave: async () => {
+    const k = ($('#aiKey').value || '').trim(), err = $('#err');
+    if (!/^sk-ant-/.test(k)) { err.textContent = "That doesn't look like a Claude key. It starts with sk-ant-."; return; }
+    err.textContent = 'Checking…';
+    try {
+      const { default: Anthropic } = await import('./vendor/anthropic-sdk-1.22.0.mjs');
+      await new Anthropic({ apiKey: k, dangerouslyAllowBrowser: true, maxRetries: 1 }).models.retrieve(FOOD_MODEL);
+    } catch (e) { if (e.status === 401 || e.status === 403) { err.textContent = "Claude didn't accept that key. Copy it again."; return; } if (offline(e)) { err.textContent = 'No signal. Try again when you are online.'; return; } }
+    localStorage.setItem(AIK, JSON.stringify({ key: await sealToSelf(k, 'liftlog-ai-v1'), at: Date.now() }));
+    foodClient = null; closeSheet(); cloudSoon(); toast('Photo tracking is on'); render(); retryQueued();
+  },
+  aiOff: () => { if (!confirm('Remove your Claude key from this phone?')) return; localStorage.removeItem(AIK); foodClient = null; closeSheet(); cloudSoon(); render(); },
+  foodDay: t => { const n = (foodDay || startOfDay(Date.now())) + (+t.dataset.d) * DAY; foodDay = Math.min(startOfDay(Date.now()), startOfDay(n + DAY / 2)); render(); },
+  foodText: () => { const i = $('#foodTxt'); addText(i.value); i.value = ''; },
+  foodQuick: quickSheet,
+  foodQuickSave: () => {
+    const k = num($('#qK').value); if (!k) { toast('Add the calories.'); return; }
+    const t = foodTime(), nm = $('#qName').value.trim() || 'Quick add';
+    S.food.push({ id: uid(), t, meal: mealFor(t), name: nm, items: [{ name: nm, portion: '', g: 0, kcal: k, p: num($('#qP').value) || 0, c: num($('#qC').value) || 0, f: num($('#qF').value) || 0 }], mult: 1, src: 'quick', status: 'ok' });
+    save(); closeSheet(); render();
+  },
+  foodTargets: targetsSheet,
+  fcSet: t => { S.foodCfg[t.dataset.k] = t.dataset.v; t.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === t)); },
+  fcSave: () => {
+    const c = S.foodCfg, a = num($('#fcAge').value), h = num($('#fcHt').value), kk = num($('#fcKcal').value);
+    c.age = a && a > 10 && a < 100 ? Math.round(a) : null; c.height = h && h > 120 && h < 230 ? h : null;
+    c.act = +$('#fcAct').value; c.protein = +$('#fcPro').value; c.kcal = kk && kk >= 1000 ? Math.round(kk) : null;
+    save(); closeSheet(); render();
+    if (!foodTargets().kcal) toast(c.sex ? 'Weigh in once on Today to finish.' : 'Pick male or female too.');
+  },
+  foodEdit: t => foodEdit(t.dataset.id),
+  foodMult: t => { const f = S.food.find(x => x.id === t.dataset.id); f.mult = +t.dataset.m; save(); foodEdit(f.id); },
+  foodItemDel: t => { const f = S.food.find(x => x.id === t.dataset.id); f.items.splice(+t.dataset.k, 1); if (!f.items.length) { acts.foodDel(t, null, true); return; } save(); foodEdit(f.id); },
+  foodDel: (t, e, quiet) => {
+    const i = S.food.findIndex(x => x.id === t.dataset.id); if (i < 0) return;
+    if (!quiet && !confirm('Delete this?')) return;
+    const [f] = S.food.splice(i, 1); if (f.hasImg) kv('del', 'img:' + f.id).catch(() => {});
+    save(); closeSheet(); render();
+  },
+  foodRetry: t => { const f = S.food.find(x => x.id === t.dataset.id); f.status = 'queued'; f.err = ''; closeSheet(); render(); runFood(f.id); },
+  foodFix: t => {
+    const f = S.food.find(x => x.id === t.dataset.id), v = $('#foodFix').value.trim(); if (!v) return;
+    if (f.src === 'quick') { const k = num(v); if (k) { f.items[0].kcal = k; f.mult = 1; save(); foodEdit(f.id); } return; }
+    // re-read with the photo (if still kept) plus the correction; without the photo, describe what was logged
+    f.desc = f.hasImg ? [f.desc, v].filter(Boolean).join('. ') : `${f.items.map(i => `${i.name} (${i.portion}${i.g ? ', ' + i.g + ' g' : ''})`).join('; ')}. Correction: ${v}`;
+    f.mult = 1; f.status = 'queued'; closeSheet(); render(); runFood(f.id);
+  },
+  foodAgain: t => {
+    const f = S.food.find(x => x.id === t.dataset.id), n = foodTime();
+    const c = JSON.parse(JSON.stringify(f)); Object.assign(c, { id: uid(), t: n, meal: mealFor(n), hasImg: false });
+    const th = thumbs()[f.id]; if (th) setThumb(c.id, th);
+    S.food.push(c); save(); closeSheet(); toast(`${c.name}: ${kc(fTot(c).kcal)} kcal logged`); render();
+  }
+});
+document.addEventListener('change', e => {
+  if (e.target.dataset.food === 'photo') { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) addPhoto(f); }
+  else if (e.target.id === 'foodMeal') { const f = S.food.find(x => x.id === e.target.dataset.id); if (f) { f.meal = e.target.value; save(); render(); } }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'foodTxt') { e.preventDefault(); acts.foodText(); } else if (e.key === 'Enter' && e.target.id === 'foodFix') { e.preventDefault(); const b = document.querySelector('[data-act="foodFix"]'); b && b.click(); } });
+
+
 /* ================= Boot ================= */
 // never hang on a blank screen: storage calls get a time limit, and any failure still shows the app
 const within = (p, ms, v) => Promise.race([p, new Promise(r => setTimeout(() => r(v), ms))]);
@@ -1815,6 +2198,7 @@ const within = (p, ms, v) => Promise.race([p, new Promise(r => setTimeout(() => 
       try { await within(loadProgramme(false), 3000); } catch (e) {}
       render(); loadProgramme(true); if (S.active && !S.active.editOf) wake(true);
       const c = cloudCfg(); if (c && Date.now() - (c.last || 0) > 12 * 3600e3) cloudSoon();
+      retryQueued();
     } else render();
   } catch (e) { try { render(); } catch (e2) { bootFail(e2); } }
 })();
