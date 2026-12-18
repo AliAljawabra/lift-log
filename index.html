@@ -268,7 +268,10 @@ ol.steps{padding-left:20px;line-height:1.6;margin:8px 0}
 .fh-line{display:flex;justify-content:space-between;font-size:14px;color:var(--mut);margin-bottom:4px}.fh-line b{color:var(--ink)}
 .mac{margin-top:8px}.mac-top{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}.mac-top b{color:var(--ink);font-size:13px}.mac-top small{font-weight:500}
 .mac-bar{height:6px;border-radius:9px;background:#2b3038;margin-top:4px;overflow:hidden}.mac-bar i{display:block;height:100%;border-radius:9px}
-.snap-row{display:flex;gap:8px;margin:0 0 12px}.snap-row .snap{flex:2;min-height:58px;font-size:17px}.snap-row .snap2{flex:1;min-height:58px;font-size:14px}
+.snap-row{display:flex;gap:8px;margin:0 0 12px}
+.wlist{max-height:46vh;overflow-y:auto;margin:10px 0 0;-webkit-overflow-scrolling:touch}
+.wrow{display:flex;flex-direction:column;padding:10px 2px;border-top:1px solid var(--line);text-decoration:none;color:var(--ink);font-size:15px}.wrow small{color:var(--mut);font-size:13px;margin-top:2px}
+.grams{display:flex;align-items:baseline;gap:8px;margin:14px 0 10px}.grams input{font-size:34px;font-weight:800;text-align:center;padding:10px}.grams span{font-size:22px;color:var(--mut)}.snap-row .snap{flex:2;min-height:58px;font-size:17px}.snap-row .snap2{flex:1;min-height:58px;font-size:14px}
 .flist{padding:4px 12px}
 .frow{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line);text-decoration:none;color:inherit}.frow:first-child{border-top:0}
 .frow img,.frow .fic{width:48px;height:48px;border-radius:10px;object-fit:cover;flex:none;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:20px}
@@ -313,7 +316,7 @@ ol.steps{padding-left:20px;line-height:1.6;margin:8px 0}
    - The programme is published encrypted (p/programme.enc) to this phone's
      public key; the private key is wrapped with the passcode. See tools/GYM.md.
    ===================================================================== */
-const VERSION = '2.11';
+const VERSION = '2.12';
 const KEY = 'liftlog.v2', KEYK = 'liftlog.key', PROGK = 'liftlog.prog';
 const DAY = 864e5;
 const CATS = ['Legs','Chest','Back','Shoulders','Arms','Core','Olympic','Conditioning','Other'];
@@ -335,7 +338,7 @@ function fresh() {
   const exercises = [];
   for (const c in DEFAULT_EX) for (const n of DEFAULT_EX[c]) exercises.push({ id: slug(n), name: n, cat: c });
   return { v: 2, units: 'kg', round: 2.5, rest: 120, sound: true, askReady: false, lockAfter: 12, hideInstall: false, lastBackup: 0,
-    exercises, sessions: [], body: [], maxes: {}, skipped: {}, active: null, food: [], foodCfg: { act: 1.55, protein: 2 } };
+    exercises, sessions: [], body: [], maxes: {}, skipped: {}, active: null, food: [], myFoods: [], foodCfg: { act: 1.55, protein: 2 } };
 }
 function load() {
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 2) return Object.assign(fresh(), s); } catch (e) {}
@@ -2140,22 +2143,20 @@ function foodRow(f) {
     : f.status === 'queued' ? '<span class="pill grey">Waiting for signal</span>'
     : f.status === 'error' ? '<span class="pill amber">Tap to fix</span>' : '';
   return `<a class="frow" href="#" data-act="foodEdit" data-id="${f.id}">
-    ${th ? `<img src="${th}" alt="">` : `<div class="fic">${f.src === 'quick' ? '✎' : f.src === 'barcode' ? '▥' : f.src === 'text' ? '✍︎' : '🍽'}</div>`}
+    ${th ? `<img src="${th}" alt="">` : `<div class="fic">${f.src === 'quick' ? '✎' : f.src === 'barcode' ? '▥' : f.src === 'weigh' ? '⚖︎' : f.src === 'text' ? '✍︎' : '🍽'}</div>`}
     <div class="fmid"><b>${esc(f.name)}</b><small>${st || `${Math.round(x.p)}P · ${Math.round(x.c)}C · ${Math.round(x.f)}F${(f.mult || 1) !== 1 ? ' · ×' + f.mult : ''}${f.conf === 'low' ? ' · <span style="color:var(--amber)">check</span>' : ''}`}</small></div>
     <div class="fk">${f.status && f.status !== 'ok' ? '' : kc(x.kcal)}</div></a>`;
 }
 function snapButtons() {
-  return `<div class="snap-row"><label class="btn primary snap"><input type="file" accept="image/*" capture="environment" data-food="photo" hidden>📷 Snap food</label>
-    <label class="btn snap2"><input type="file" accept="image/*" data-food="photo" hidden>🖼 Library</label></div>
-    <label class="btn block" style="margin:-4px 0 12px"><input type="file" accept="image/*" capture="environment" data-food="barcode" hidden>▥ Scan a barcode</label>`;
+  return `<button class="btn primary block" style="margin:0 0 8px;min-height:58px;font-size:17px" data-act="weigh">⚖︎ Weigh &amp; log</button>
+    <div class="snap-row"><label class="btn snap2"><input type="file" accept="image/*" capture="environment" data-food="barcode" hidden>▥ Barcode</label>
+    <label class="btn snap2"><input type="file" accept="image/*" capture="environment" data-food="photo" hidden>📷 Photo</label></div>`;
 }
 function viewFood() {
   const t0 = foodDay || startOfDay(Date.now()), isToday = t0 === startOfDay(Date.now());
   const T = foodTargets(), d = dayTot(t0), items = dayFood(t0), rec = recents();
   const dayLbl = isToday ? 'Today' : t0 === startOfDay(Date.now()) - DAY ? 'Yesterday' : dstr(t0, { weekday: 'long', day: 'numeric', month: 'short' });
-  const setup = !aiCfg() ? `<div class="card hero"><div class="eyebrow">One-time setup</div><h2 style="margin:6px 0 6px">Turn on photo tracking</h2>
-      <p style="margin:0 0 12px;font-size:15px">Take a photo of any meal and it's logged for you: every item, calories, protein, carbs and fat. Free. It takes 2 minutes to get a free Google key.</p>
-      <button class="btn primary block" data-act="aiSetup">Set up</button></div>` : '';
+  const setup = '';
   const tgt = !T.kcal ? `<div class="banner"><div><b>Set your targets.</b> A few details and your calories and protein are worked out from your own weight.</div><button class="btn sm primary" data-act="foodTargets">Set</button></div>` : '';
   const hero = `<div class="card food-hero">${kcalRing(d.kcal, T.kcal)}
       <div class="fh-side"><div class="fh-line"><span>Eaten</span><b>${kc(d.kcal)}</b></div><div class="fh-line"><span>Target</span><b>${T.kcal ? kc(T.kcal) : '–'}</b></div>
@@ -2166,9 +2167,9 @@ function viewFood() {
       <div class="daynav"><button class="icon" data-act="foodDay" data-d="-1" aria-label="Previous day">‹</button><span>${dayLbl}</span><button class="icon" data-act="foodDay" data-d="1" aria-label="Next day" ${isToday ? 'disabled' : ''}>›</button></div></div>
     ${setup}${tgt}${hero}
     ${snapButtons()}
-    <div class="quick" style="margin:0 0 12px"><input class="field" id="foodTxt" placeholder="Or type it: 2 eggs on toast, latte" enterkeyhint="done"><button class="btn" data-act="foodText">Add</button></div>
+    ${aiCfg() ? `    <div class="quick" style="margin:0 0 12px"><input class="field" id="foodTxt" placeholder="Or describe it: 2 eggs on toast, latte" enterkeyhint="done"><button class="btn" data-act="foodText">Add</button></div>` : ''}
     ${rec.length ? `<div class="chips">${rec.map(f => `<button data-act="foodAgain" data-id="${f.id}">${esc(f.name.length > 22 ? f.name.slice(0, 21) + '…' : f.name)} · ${kc(fTot(f).kcal)}</button>`).join('')}</div>` : ''}
-    ${groups || `<p class="empty">Nothing logged ${isToday ? 'yet today' : 'on this day'}. Snap your next meal before you eat it.</p>`}
+    ${groups || `<p class="empty">Nothing logged ${isToday ? 'yet today' : 'on this day'}. Weigh or scan your next meal.</p>`}
     <div class="btn-row"><button class="btn" data-act="foodQuick">Quick add calories</button><button class="btn" data-act="foodTargets">Targets</button></div>`;
 }
 function foodTodayCard() {
@@ -2228,10 +2229,11 @@ function foodEdit(id) {
     ${f.status === 'ok' || !f.status ? `<div class="tiles t4" style="margin:12px 0">${tile(kc(x.kcal), 'kcal')}${tile(Math.round(x.p) + 'g', 'protein')}${tile(Math.round(x.c) + 'g', 'carbs')}${tile(Math.round(x.f) + 'g', 'fat')}</div>
       ${f.note ? `<small style="display:block;margin-bottom:8px">${f.conf === 'low' ? '⚠︎ ' : ''}${esc(f.note)}</small>` : ''}
       <ul class="setlist">${f.items.map((i, k) => `<li><span>${esc(i.name)}<br><small style="color:var(--mut)">${esc(i.portion || '')}${i.g ? ' · ' + Math.round(i.g * m) + ' g' : ''}</small></span><span style="display:flex;gap:10px;align-items:center">${kc(i.kcal * m)} kcal<button class="icon" data-act="foodItemDel" data-id="${id}" data-k="${k}" aria-label="Remove">✕</button></span></li>`).join('')}</ul>
-      <div class="eyebrow" style="color:var(--mut);margin:14px 0 6px">How much did you eat?</div>
-      <div class="chips">${PORTIONS.map(p => `<button class="${p === m ? 'on' : ''}" data-act="foodMult" data-id="${id}" data-m="${p}">${p === 1 ? 'All of it' : '×' + p}</button>`).join('')}</div>` : ''}
-    <div class="eyebrow" style="color:var(--mut);margin:6px 0 6px">${f.src === 'quick' ? 'Change it' : 'Something wrong? Say what'}</div>
-    <div class="quick"><input class="field" id="foodFix" placeholder="${f.src === 'quick' ? 'kcal' : 'e.g. it was 3 eggs, no butter'}" ${f.src === 'quick' ? 'inputmode="numeric"' : ''}><button class="btn primary" data-act="foodFix" data-id="${id}">${f.src === 'quick' ? 'Save' : 'Fix'}</button></div>
+      ${f.items.length === 1 && f.items[0].per ? '' : `<div class="eyebrow" style="color:var(--mut);margin:14px 0 6px">How much did you eat?</div>`}
+      <div class="chips"${f.items.length === 1 && f.items[0].per ? ' hidden' : ''}>${PORTIONS.map(p => `<button class="${p === m ? 'on' : ''}" data-act="foodMult" data-id="${id}" data-m="${p}">${p === 1 ? 'All of it' : '×' + p}</button>`).join('')}</div>` : ''}
+    ${f.items.length === 1 && f.items[0].per ? `<div class="eyebrow" style="color:var(--mut);margin:6px 0 6px">Change the weight</div>
+    <div class="quick"><input class="field" id="foodFix" inputmode="decimal" placeholder="${fmt(f.items[0].g)} g"><button class="btn primary" data-act="foodGrams" data-id="${id}">Save</button></div>` : `<div class="eyebrow" style="color:var(--mut);margin:6px 0 6px">${f.src === 'quick' ? 'Change it' : 'Something wrong? Say what'}</div>
+    <div class="quick"><input class="field" id="foodFix" placeholder="${f.src === 'quick' ? 'kcal' : 'e.g. it was 3 eggs, no butter'}" ${f.src === 'quick' ? 'inputmode="numeric"' : ''}><button class="btn primary" data-act="foodFix" data-id="${id}">${f.src === 'quick' ? 'Save' : 'Fix'}</button></div>`}
     <div class="set-line" style="margin-top:10px"><span>Meal</span><select class="field" style="width:150px" id="foodMeal" data-id="${id}">${MEALS.map(mm => `<option${mm === f.meal ? ' selected' : ''}>${mm}</option>`).join('')}</select></div>
     <div class="btn-row">${f.status === 'error' || f.status === 'queued' ? `<button class="btn primary" data-act="foodRetry" data-id="${id}">Try again</button>` : `<button class="btn" data-act="foodAgain" data-id="${id}">Log again now</button>`}<button class="btn danger" data-act="foodDel" data-id="${id}">Delete</button></div>
     <button class="btn block" data-act="closeSheet">Done</button>`);
@@ -2266,7 +2268,7 @@ Object.assign(acts, {
     const g = t.dataset.g ? +t.dataset.g : num($('#bcG').value); if (!g) { toast('Enter the grams.'); return; }
     const id = uid(), n = foodTime(), r = x => +(x * g / 100).toFixed(1);
     if (bcPending.thumb) setThumb(id, bcPending.thumb);
-    S.food.push({ id, t: n, meal: mealFor(n), name: b.name, items: [{ name: b.name, portion: fmt(g) + ' g', g: Math.round(g), kcal: Math.round(b.k * g / 100), p: r(b.p), c: r(b.c), f: r(b.f) }], mult: 1, src: 'barcode', code: b.code, status: 'ok' });
+    S.food.push({ id, t: n, meal: mealFor(n), name: b.name, items: [weighItem(b, g)], mult: 1, src: 'barcode', code: b.code, status: 'ok' });
     bcPending = null; save(); closeSheet(); toast(`${b.name}: ${kc(b.k * g / 100)} kcal logged`); if (route().v !== 'food') location.hash = '#/food'; else render();
   },
   aiOff: () => { if (!confirm('Remove your key from this phone?')) return; localStorage.removeItem(AIK); foodClient = null; closeSheet(); cloudSoon(); render(); },
@@ -2319,6 +2321,136 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'foodTxt') { e.preventDefault(); acts.foodText(); } else if (e.key === 'Enter' && e.target.id === 'foodFix') { e.preventDefault(); const b = document.querySelector('[data-act="foodFix"]'); b && b.click(); } });
 
+
+/* ---------- weigh & log: pick a food, type the grams from your scale ----------
+   Generic foods come from the UK government's food table (McCance & Widdowson's CoFID 2021,
+   Open Government Licence), bundled with the app so search works with no signal. Your own
+   foods (from a label) and anything you've weighed before come first. Branded products can be
+   searched in Open Food Facts. */
+let FOODDB = null, weighSel = null, weighQ = '';
+/* everyday foods: extra words people actually search with, and shown first */
+const STAPLES = {
+  'Chicken, light meat, raw': 'chicken breast skinless fillet', 'Chicken, breast, grilled without skin, meat only': 'cooked chicken breast',
+  'Chicken, dark meat, raw': 'chicken thigh', 'Turkey, light meat, raw': 'turkey breast', 'Beef, mince, raw, extra lean': '5% lean mince', 'Beef, mince, raw': '20% mince',
+  'Salmon, farmed, flesh only, raw': 'salmon fillet', 'Tuna, canned in brine, drained': 'tinned tuna tin', 'Cod, flesh only, raw': 'white fish',
+  'Eggs, chicken, whole, raw': 'egg eggs whole',
+  'Milk, semi-skimmed, pasteurised, average': 'semi skimmed milk', 'Milk, skimmed, pasteurised, average': 'skimmed milk', 'Milk, whole, pasteurised, average': 'whole milk full fat',
+  'Yogurt, Greek style, plain': 'greek yoghurt', 'Yogurt, low fat, plain': 'yoghurt natural', 'Cheese, Cheddar, English': 'cheddar cheese', 'Cheese, cottage, plain': 'cottage cheese',
+  'Porridge oats, unfortified': 'oats rolled porridge oat', 'Rice, white, basmati, raw': 'rice uncooked dry', 'Rice, white, basmati, boiled in unsalted water': 'rice cooked',
+  'Rice, brown, wholegrain, raw': 'brown rice uncooked', 'Pasta, white, dried, raw': 'pasta spaghetti penne uncooked dry', 'Pasta, white, dried, boiled in unsalted water': 'pasta cooked',
+  'Potatoes, old, raw, flesh only': 'potato potatoes', 'Sweet potato, raw, flesh only': 'sweet potato', 'Bread, white, sliced': 'white bread slice toast', 'Bread, wholemeal, average': 'brown bread wholemeal slice toast',
+  'Bananas, flesh only': 'banana', 'Apples, eating, raw, flesh and skin': 'apple', 'Blueberries': 'blueberries', 'Strawberries, raw': 'strawberries',
+  'Broccoli, green, raw': 'broccoli', 'Spinach, mature, raw': 'spinach', 'Avocado, Hass, flesh only': 'avocado',
+  'Oil, olive': 'olive oil', 'Butter, salted': 'butter', 'Peanut butter, smooth': 'peanut butter', 'Almonds, flaked and ground': 'almonds nuts', 'Honey': 'honey'
+};
+const wnorm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9%]+/g, ' ').trim();
+async function foodDB() {
+  if (FOODDB) return FOODDB;
+  const r = await fetch('data/foods-cofid.json'); const a = await r.json();
+  FOODDB = a.map(([name, k, p, c, f]) => { const al = STAPLES[name]; return { src: 'db', name, k, p, c, f, w: wnorm(name + ' ' + (al || '')).split(' '), top: al != null }; });
+  return FOODDB;
+}
+if (!Array.isArray(S.myFoods)) S.myFoods = [];
+const lastGrams = name => { const h = S.food.filter(f => f.items && f.items.length === 1 && f.items[0].per && f.items[0].name === name).sort((a, b) => b.t - a.t)[0]; return h ? h.items[0].g : null; };
+function weighedBefore() {
+  const seen = new Set(), out = [];
+  for (const f of S.food.slice().sort((a, b) => b.t - a.t)) { const i = f.items && f.items[0]; if (!i || !i.per || f.items.length !== 1 || seen.has(i.name)) continue; seen.add(i.name); out.push(Object.assign({ src: 'recent', name: i.name }, i.per)); if (out.length >= 30) break; }
+  return out;
+}
+function searchFoods(q) {
+  const qw = wnorm(q).split(' ').filter(Boolean);
+  const mine = S.myFoods.map(x => Object.assign({ src: 'mine' }, x)), recent = weighedBefore();
+  if (!qw.length) return mine.concat(recent.filter(r => !mine.some(m => m.name === r.name))).slice(0, 30);
+  const hit = x => { const w = x.w || wnorm(x.name).split(' '); return qw.every(q2 => w.some(t => t.startsWith(q2) || (q2.length > 3 && t.startsWith(q2.replace(/s$/, ''))))); };
+  const score = x => { const w = x.w || wnorm(x.name).split(' '); return (x.top ? -30 : 0) + (w[0].startsWith(qw[0]) ? 0 : 20) + x.name.length / 12 + (/weighed with|homemade|takeaway/i.test(x.name) ? 6 : 0); };
+  const own = mine.concat(recent).filter(hit), names = new Set(own.map(x => x.name));
+  const db = (FOODDB || []).filter(x => !names.has(x.name) && hit(x)).sort((a, b) => score(a) - score(b)).slice(0, 40);
+  return own.slice(0, 10).concat(db);
+}
+function weighList() {
+  const r = searchFoods(weighQ);
+  if (!r.length) return `<p class="empty">${weighQ ? 'Nothing found. Try one word, like "rice", or search supermarket products below.' : 'Search for what you are about to eat.'}</p>`;
+  return r.map((x, i) => `<a class="wrow" href="#" data-act="weighPick" data-i="${i}"><span>${x.src === 'mine' ? '★ ' : x.src === 'recent' ? '↺ ' : ''}${esc(x.name)}</span><small>${kc(x.k)} kcal · ${fmt1(x.p)}P per 100 g</small></a>`).join('');
+}
+async function weighSheet(keep) {
+  if (!keep) weighQ = '';
+  sheet(`<h3>Weigh &amp; log</h3>
+    <input class="field" id="wq" data-in="wq" placeholder="Search: chicken breast, oats, banana…" value="${esc(weighQ)}" autocomplete="off" enterkeyhint="search">
+    <small style="display:block;margin:6px 0 0">Tip: weigh rice, pasta and meat raw and pick the "raw" entry. It's the most accurate.</small>
+    <div id="wlist" class="wlist">${FOODDB ? weighList() : '<p class="empty">Loading foods…</p>'}</div>
+    <small style="display:block;margin-top:8px;color:var(--dim)">Food data: McCance and Widdowson's Composition of Foods 2021 (Public Health England, Open Government Licence v3.0); products: Open Food Facts (ODbL).</small>
+    <div class="btn-row"><button class="btn" data-act="offSearch">Search supermarket products</button><button class="btn" data-act="myFoodNew">New food from a label</button></div>
+    <button class="btn block" data-act="closeSheet">Done</button>`);
+  setTimeout(() => { const i = $('#wq'); i && i.focus(); }, 50);
+  if (!FOODDB) { try { await foodDB(); const l = $('#wlist'); if (l) l.innerHTML = weighList(); } catch (e) { const l = $('#wlist'); if (l) l.innerHTML = '<p class="empty">Couldn\'t load the food list. Check your signal once, then it works offline.</p>'; } }
+}
+function gramsSheet(x) {
+  weighSel = x; const g0 = lastGrams(x.name);
+  const opts = [x.serve ? [x.serve, `1 serving (${fmt(x.serve)} g)`] : null, g0 ? [g0, `Last time (${fmt(g0)} g)`] : null].filter(Boolean);
+  sheet(`<h3 style="margin-bottom:4px">${esc(x.name)}</h3><small>Per 100 g: ${kc(x.k)} kcal · ${fmt1(x.p)}P · ${fmt1(x.c)}C · ${fmt1(x.f)}F</small>
+    ${opts.length ? `<div class="chips" style="margin:12px 0 0">${opts.map(([g, l]) => `<button data-act="weighQuickG" data-g="${g}">${l}</button>`).join('')}</div>` : ''}
+    <div class="grams"><input class="field" id="wg" data-in="wg" inputmode="decimal" placeholder="0" enterkeyhint="done"><span>g</span></div>
+    <div class="tiles t4" id="wprev">${gramsPreview(0)}</div>
+    <div class="set-line"><span>Meal</span><select class="field" style="width:150px" id="wmeal">${MEALS.map(m => `<option${m === mealFor(foodTime()) ? ' selected' : ''}>${m}</option>`).join('')}</select></div>
+    <button class="btn primary block" style="margin-top:12px" data-act="weighAdd">Add</button>
+    <button class="btn block" data-act="weighBack">Back to search</button>`);
+  setTimeout(() => { const i = $('#wg'); i && i.focus(); }, 50);
+}
+const gramsPreview = g => { const x = weighSel; return tile(kc(x.k * g / 100), 'kcal') + tile(Math.round(x.p * g / 100) + 'g', 'protein') + tile(Math.round(x.c * g / 100) + 'g', 'carbs') + tile(Math.round(x.f * g / 100) + 'g', 'fat'); };
+function weighItem(x, g) { const r = v => +(v * g / 100).toFixed(1); return { name: x.name, portion: fmt(g) + ' g', g: Math.round(g * 10) / 10, kcal: Math.round(x.k * g / 100), p: r(x.p), c: r(x.c), f: r(x.f), per: { k: x.k, p: x.p, c: x.c, f: x.f, serve: x.serve || null } }; }
+function logWeighed(x, g, meal) {
+  const n = foodTime(), it = weighItem(x, g);
+  S.food.push({ id: uid(), t: n, meal: meal || mealFor(n), name: x.name, items: [it], mult: 1, src: 'weigh', status: 'ok' });
+  save(); toast(`${fmt(g)} g ${x.name.length > 24 ? x.name.slice(0, 23) + '…' : x.name}: ${kc(it.kcal)} kcal`);
+}
+let offRes = [];
+async function offSearch() {
+  const q = weighQ.trim(); if (!q) { toast('Type what to search for first.'); return; }
+  const l = $('#wlist'); if (l) l.innerHTML = '<p class="empty"><i class="spin"></i> Searching supermarket products…</p>';
+  try {
+    const r = await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=25&tagtype_0=countries&tag_contains_0=contains&tag_0=united-kingdom&fields=code,product_name,brands,nutriments,serving_quantity`);
+    const j = await r.json();
+    offRes = (j.products || []).map(p => { const n = p.nutriments || {}, k = n['energy-kcal_100g'] != null ? +n['energy-kcal_100g'] : n['energy_100g'] != null ? +n['energy_100g'] / 4.184 : null;
+      return k == null || !p.product_name ? null : { src: 'off', name: [p.brands && p.brands.split(',')[0], p.product_name].filter(Boolean).join(' '), k: Math.round(k), p: +n.proteins_100g || 0, c: +n.carbohydrates_100g || 0, f: +n.fat_100g || 0, serve: +p.serving_quantity || null }; }).filter(Boolean);
+    if (l) l.innerHTML = offRes.length ? offRes.map((x, i) => `<a class="wrow" href="#" data-act="weighPickOff" data-i="${i}"><span>${esc(x.name)}</span><small>${kc(x.k)} kcal · ${fmt1(x.p)}P per 100 g</small></a>`).join('') : '<p class="empty">No products found.</p>';
+  } catch (e) { if (l) l.innerHTML = '<p class="empty">No signal, or the product database is busy. Try again in a moment.</p>'; }
+}
+function myFoodSheet() {
+  sheet(`<h3>New food from a label</h3><small>Copy the <b>per 100 g</b> column from the packet.</small>
+    <input class="field" id="mfN" placeholder="Name, e.g. My protein bar" style="margin-top:10px" value="${esc(weighQ)}">
+    <div class="quick" style="margin-top:8px"><input class="field" id="mfK" inputmode="decimal" placeholder="kcal /100g"><input class="field" id="mfP" inputmode="decimal" placeholder="protein /100g"></div>
+    <div class="quick" style="margin-top:8px"><input class="field" id="mfC" inputmode="decimal" placeholder="carbs /100g"><input class="field" id="mfF" inputmode="decimal" placeholder="fat /100g"></div>
+    <input class="field" id="mfS" inputmode="decimal" placeholder="Serving size in g (optional)" style="margin-top:8px">
+    <button class="btn primary block" style="margin-top:12px" data-act="myFoodSave">Save &amp; weigh it</button><button class="btn block" data-act="weighBack">Back</button>`);
+}
+Object.assign(acts, {
+  weigh: () => weighSheet(),
+  weighBack: () => weighSheet(true),
+  weighPick: t => { const x = searchFoods(weighQ)[+t.dataset.i]; if (x) gramsSheet(x); },
+  weighPickOff: t => { const x = offRes[+t.dataset.i]; if (x) gramsSheet(x); },
+  weighQuickG: t => { $('#wg').value = t.dataset.g; inputs.wg($('#wg')); },
+  weighAdd: () => {
+    const g = num($('#wg').value); if (!g || g <= 0) { toast('Type the grams from your scale.'); return; }
+    logWeighed(weighSel, g, $('#wmeal').value); render(); weighSheet(true);
+  },
+  offSearch,
+  myFoodNew: myFoodSheet,
+  myFoodSave: () => {
+    const name = $('#mfN').value.trim(), k = num($('#mfK').value);
+    if (!name || k == null) { toast('Add a name and the kcal per 100 g.'); return; }
+    const x = { name, k, p: num($('#mfP').value) || 0, c: num($('#mfC').value) || 0, f: num($('#mfF').value) || 0, serve: num($('#mfS').value) || null };
+    S.myFoods = S.myFoods.filter(m => m.name !== name).concat(x); save(); gramsSheet(Object.assign({ src: 'mine' }, x));
+  },
+  foodGrams: t => {
+    const f = S.food.find(x => x.id === t.dataset.id), g = num($('#foodFix').value); if (!f || !g) return;
+    const it = f.items[0]; f.items[0] = weighItem(Object.assign({ name: it.name }, it.per), g); f.mult = 1; save(); foodEdit(f.id); render();
+  }
+});
+Object.assign(inputs, {
+  wq: t => { weighQ = t.value; const l = $('#wlist'); if (l && FOODDB) l.innerHTML = weighList(); },
+  wg: t => { const g = num(t.value) || 0, p = $('#wprev'); if (p && weighSel) p.innerHTML = gramsPreview(g); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'wg') { e.preventDefault(); acts.weighAdd(); } });
 
 /* ================= Boot ================= */
 // never hang on a blank screen: storage calls get a time limit, and any failure still shows the app
