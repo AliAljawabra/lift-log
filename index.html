@@ -313,7 +313,7 @@ ol.steps{padding-left:20px;line-height:1.6;margin:8px 0}
    - The programme is published encrypted (p/programme.enc) to this phone's
      public key; the private key is wrapped with the passcode. See tools/GYM.md.
    ===================================================================== */
-const VERSION = '2.8';
+const VERSION = '2.9';
 const KEY = 'liftlog.v2', KEYK = 'liftlog.key', PROGK = 'liftlog.prog';
 const DAY = 864e5;
 const CATS = ['Legs','Chest','Back','Shoulders','Arms','Core','Olympic','Conditioning','Other'];
@@ -1494,8 +1494,8 @@ function viewMore() {
       <div class="set-line"><span>Lock now</span><button class="btn sm" data-act="lockNow">Lock</button></div>
     </div>
     <div class="sec-head"><h2>Photo food tracking</h2></div>
-    <div class="card"><p style="margin:0 0 12px;font-size:14px;color:var(--mut)">${aiCfg() ? '<b style="color:var(--acc)">✓ On.</b> Photos are read by Claude with your own key.' : 'Snap a meal and it logs calories and macros by itself.'}</p>
-      <button class="btn ${aiCfg() ? '' : 'primary '}block" data-act="aiSetup">${aiCfg() ? 'Replace Claude key' : 'Set up'}</button>
+    <div class="card"><p style="margin:0 0 12px;font-size:14px;color:var(--mut)">${aiCfg() ? '<b style="color:var(--acc)">✓ On.</b> Photos are read by ' + (aiCfg().prov === 'gemini' ? "Google's free AI" : 'Claude') + ' with your own key.' : 'Snap a meal and it logs calories and macros by itself.'}</p>
+      <button class="btn ${aiCfg() ? '' : 'primary '}block" data-act="aiSetup">${aiCfg() ? 'Replace key' : 'Set up'}</button>
       <button class="btn block" data-act="foodTargets">Calorie &amp; protein targets</button></div>
     <div class="sec-head"><h2>Automatic backup</h2>${cloudCfg() ? `<small>${cloudCfg().last ? 'last: ' + ago(cloudCfg().last) : 'pending'}</small>` : ''}</div>
     ${cloudCard()}
@@ -1831,7 +1831,7 @@ $('#importFile').addEventListener('change', async e => {
 });
 
 /* ================= Food =================
-   Snap a photo of a meal: it's shrunk on the phone, sent to Claude (your own API key, straight
+   Snap a photo of a meal: it's shrunk on the phone, sent to the AI (your own key, straight
    from this phone), and the dishes, calories and macros come back and are logged by themselves.
    The key is stored sealed to this phone's key, like the GitHub token. With no signal the photo
    waits on the phone and is read as soon as you're back online. */
@@ -1921,15 +1921,70 @@ const FOOD_SCHEMA = {
       properties: { name: { type: 'string' }, portion: { type: 'string' }, grams: { type: 'number' }, kcal: { type: 'number' }, protein_g: { type: 'number' }, carbs_g: { type: 'number' }, fat_g: { type: 'number' } } } }
   }
 };
+/* Two readers: Google Gemini (free key, the default) or Claude (paid key). The key's prefix decides. */
+const GEM = 'https://generativelanguage.googleapis.com/v1beta';
+const provOf = k => /^sk-ant-/.test(k) ? 'claude' : /^AIza/.test(k) ? 'gemini' : null;
+const FOOD_JSON_HINT = 'Reply with JSON only, shaped exactly: {"meal_name": string, "confidence": "low"|"medium"|"high", "note": string, "items": [{"name": string, "portion": string, "grams": number, "kcal": number, "protein_g": number, "carbs_g": number, "fat_g": number}]}';
+async function aiKey() {
+  const c = aiCfg(); if (!c) throw Object.assign(new Error('Add your free Google key first.'), { nokey: true });
+  return { c, key: await openSealed(c.key, 'liftlog-ai-v1'), prov: c.prov || 'claude' };
+}
 async function aiClient() {
   if (foodClient) return foodClient;
-  const c = aiCfg(); if (!c) throw Object.assign(new Error('Add your Claude key first.'), { nokey: true });
-  const key = await openSealed(c.key, 'liftlog-ai-v1');
+  const { key } = await aiKey();
   const { default: Anthropic } = await import('./vendor/anthropic-sdk-1.22.0.mjs');
   foodClient = new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true, timeout: 120e3, maxRetries: 2 });
   return foodClient;
 }
+function normFood(r) {
+  const n = v => { const x = Number(v); return isFinite(x) && x > 0 ? x : 0; };
+  const items = (Array.isArray(r.items) ? r.items : []).filter(i => i && i.name).map(i => ({ name: String(i.name), portion: String(i.portion || ''), g: Math.round(n(i.grams)), kcal: Math.round(n(i.kcal)), p: +n(i.protein_g).toFixed(1), c: +n(i.carbs_g).toFixed(1), f: +n(i.fat_g).toFixed(1) }));
+  return { name: String(r.meal_name || (items[0] && items[0].name) || 'Meal'), conf: ['low', 'medium', 'high'].includes(r.confidence) ? r.confidence : 'medium', note: String(r.note || ''), items };
+}
+const parseJSON = t => { try { return JSON.parse(t); } catch (e) { const m = String(t).match(/\{[\s\S]*\}/); if (m) return JSON.parse(m[0]); throw new Error("Couldn't understand the answer. Try again."); } };
+async function gemFetch(key, path, body) {
+  const r = await fetch(GEM + path, body ? { method: 'POST', headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { headers: { 'x-goog-api-key': key } });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const m = (j.error && j.error.message) || 'http ' + r.status; throw Object.assign(new Error(m), { status: /API key not valid|API_KEY_INVALID/i.test(m) ? 401 : r.status, gem: true }); }
+  return j;
+}
+/* pick the best Flash models this key can use, newest first (names change as Google releases new ones) */
+async function gemModels(key) {
+  const j = await gemFetch(key, '/models?pageSize=200');
+  const ok = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name.replace(/^models\//, ''))
+    .filter(n => /^gemini-[\d.]+-flash(-lite)?(-preview[\w-]*)?$/.test(n));
+  const ver = n => parseFloat(n.match(/^gemini-([\d.]+)/)[1]), rank = n => (/-lite/.test(n) ? 2 : 0) + (/preview/.test(n) ? 1 : 0);
+  const list = ok.sort((a, b) => rank(a) - rank(b) || ver(b) - ver(a));
+  return [...new Set(list.slice(0, 4).concat(['gemini-flash-latest', 'gemini-flash-lite-latest']))];
+}
+async function analyseGemini(key, models, img, text) {
+  const parts = [];
+  if (img) parts.push({ inlineData: { mimeType: 'image/jpeg', data: img.replace(/^data:image\/jpeg;base64,/, '') } });
+  parts.push({ text: (img ? (text ? `Log this. Extra detail from me: ${text}` : 'Log this.') : `Log this: ${text}`) + '\n' + FOOD_JSON_HINT });
+  const schema = JSON.parse(JSON.stringify(FOOD_SCHEMA, (k, v) => k === 'additionalProperties' ? undefined : v));
+  let last;
+  for (const m of models) {
+    for (const withSchema of [true, false]) {
+      try {
+        const j = await gemFetch(key, `/models/${m}:generateContent`, { systemInstruction: { parts: [{ text: FOOD_SYS }] }, contents: [{ role: 'user', parts }],
+          generationConfig: Object.assign({ responseMimeType: 'application/json' }, withSchema ? { responseJsonSchema: schema } : {}) });
+        if (j.promptFeedback && j.promptFeedback.blockReason) throw new Error("Google wouldn't read that one. Add it by typing instead.");
+        const cand = (j.candidates || [])[0];
+        if (!cand || !cand.content) throw new Error(cand && cand.finishReason === 'SAFETY' ? "Google wouldn't read that one. Add it by typing instead." : 'No answer came back. Try again.');
+        return normFood(parseJSON(cand.content.parts.filter(p => p.text && !p.thought).map(p => p.text).join('')));
+      } catch (e) {
+        last = e;
+        if (e.status === 401 || e.status === 403 || !e.gem) throw e;
+        if (e.status === 400 && withSchema) continue; // older model without schema support: ask in words instead
+        break; // 404 / 429 / 5xx: try the next model
+      }
+    }
+  }
+  throw last;
+}
 async function analyseFood(img, text) {
+  const { c, key, prov } = await aiKey();
+  if (prov === 'gemini') return analyseGemini(key, c.models && c.models.length ? c.models : ['gemini-flash-latest', 'gemini-flash-lite-latest'], img, text);
   const client = await aiClient(), content = [];
   if (img) content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: img.replace(/^data:image\/jpeg;base64,/, '') } });
   content.push({ type: 'text', text: img ? (text ? `Log this. Extra detail from me: ${text}` : 'Log this.') : `Log this: ${text}` });
@@ -1942,17 +1997,58 @@ async function analyseFood(img, text) {
   if (msg.stop_reason === 'refusal') throw new Error("Claude wouldn't read that one. Add it by typing instead.");
   if (msg.stop_reason === 'max_tokens') throw new Error('That one was too long to read. Try again or describe it.');
   const tb = msg.content.find(b => b.type === 'text'); if (!tb) throw new Error('No answer came back. Try again.');
-  const r = JSON.parse(tb.text);
-  return { name: r.meal_name, conf: r.confidence, note: r.note, items: r.items.map(i => ({ name: i.name, portion: i.portion, g: Math.round(i.grams), kcal: Math.round(i.kcal), p: +i.protein_g.toFixed(1), c: +i.carbs_g.toFixed(1), f: +i.fat_g.toFixed(1) })) };
+  return normFood(JSON.parse(tb.text));
 }
 const offline = e => navigator.onLine === false || (e && (e.name === 'APIConnectionError' || e.name === 'APIConnectionTimeoutError' || e instanceof TypeError));
 function aiErr(e) {
   if (e.nokey) return e.message;
-  if (e.status === 401 || e.status === 403) return 'Claude turned your key down. Replace it in More → Photo food tracking.';
-  if (e.status === 400 && /credit|balance|billing/i.test(e.message)) return 'Your Claude account is out of credit. Top up at console.anthropic.com.';
-  if (e.status === 429) return 'Too many at once. It will try again shortly.';
-  if (e.status >= 500) return 'Claude is busy right now. Tap to try again.';
+  if (e.status === 401 || e.status === 403) return 'Your key was turned down. Replace it in More → Photo food tracking.';
+  if (e.status === 400 && /credit|balance|billing/i.test(e.message)) return 'Your Claude account is out of credit. Switch to a free Google key in More.';
+  if (e.status === 429) return "You've hit today's free limit. It will try again later, or type it in.";
+  if (e.status >= 500) return 'The AI is busy right now. Tap to try again.';
   return e.message || 'Something went wrong. Tap to try again.';
+}
+
+/* ---------- barcodes: read on the phone, looked up in the free Open Food Facts database ---------- */
+let bcMod = null;
+async function readBarcode(file) {
+  if (!bcMod) {
+    bcMod = await import('./vendor/barcode-detector-3.2.6.mjs');
+    bcMod.prepareZXingModule({ overrides: { locateFile: (p, pre) => p.endsWith('.wasm') ? new URL('vendor/zxing_reader-3.1.9.wasm', location.href).href : pre + p } });
+  }
+  const d = new bcMod.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] });
+  const r = await d.detect(file);
+  return r.length ? r[0].rawValue : null;
+}
+async function lookupBarcode(code) {
+  const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,brands,nutriments,serving_size,serving_quantity,quantity`);
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error('lookup ' + r.status);
+  const j = await r.json(), p = j.product, n = p && p.nutriments;
+  if (!j.status || !n) return null;
+  const kcal100 = n['energy-kcal_100g'] != null ? +n['energy-kcal_100g'] : n['energy_100g'] != null ? +n['energy_100g'] / 4.184 : null;
+  if (kcal100 == null || !isFinite(kcal100)) return null;
+  return { code, name: [p.brands && p.brands.split(',')[0], p.product_name].filter(Boolean).join(' ') || 'Product ' + code,
+    k: kcal100, p: +n.proteins_100g || 0, c: +n.carbohydrates_100g || 0, f: +n.fat_100g || 0, serve: +p.serving_quantity || null, serveTxt: p.serving_size || '' };
+}
+let bcPending = null;
+async function addBarcode(file) {
+  toast('Reading barcode…');
+  let im = null; try { im = await loadImg(file); } catch (e) {}
+  let code = null; try { code = await readBarcode(file); } catch (e) {}
+  let prod = null;
+  if (code) { try { prod = await lookupBarcode(code); } catch (e) { if (navigator.onLine === false) { toast('No signal. Try again when you are online.'); return; } } }
+  if (prod) { bcPending = { prod, thumb: im ? square(im, 120) : null }; barcodeSheet(); return; }
+  if (aiCfg()) { toast(code ? 'Not in the database, reading the label instead' : "Couldn't see a barcode, reading the photo instead"); addPhoto(file); }
+  else toast(code ? 'That product isn\'t in the free database. Type it in instead.' : "Couldn't see a barcode. Get closer and keep it flat.");
+}
+function barcodeSheet() {
+  const b = bcPending.prod, opts = [b.serve ? [b.serve, `1 serving (${fmt(b.serve)} g)`] : null, [100, '100 g'], b.serve ? [b.serve * 2, '2 servings'] : null].filter(Boolean);
+  sheet(`<h3>${esc(b.name)}</h3><small>Per 100 g: ${kc(b.k)} kcal · ${fmt1(b.p)}P · ${fmt1(b.c)}C · ${fmt1(b.f)}F</small>
+    <div class="eyebrow" style="color:var(--mut);margin:14px 0 6px">How much?</div>
+    <div class="chips">${opts.map(([g, l]) => `<button data-act="bcAdd" data-g="${g}">${l} · ${kc(b.k * g / 100)}</button>`).join('')}</div>
+    <div class="quick"><input class="field" id="bcG" inputmode="decimal" placeholder="Grams"><button class="btn primary" data-act="bcAdd">Add</button></div>
+    <button class="btn block" style="margin-top:10px" data-act="closeSheet">Cancel</button>`);
 }
 const busy = new Set();
 async function runFood(id) {
@@ -2024,20 +2120,21 @@ function foodRow(f) {
     : f.status === 'queued' ? '<span class="pill grey">Waiting for signal</span>'
     : f.status === 'error' ? '<span class="pill amber">Tap to fix</span>' : '';
   return `<a class="frow" href="#" data-act="foodEdit" data-id="${f.id}">
-    ${th ? `<img src="${th}" alt="">` : `<div class="fic">${f.src === 'quick' ? '✎' : f.src === 'text' ? '✍︎' : '🍽'}</div>`}
+    ${th ? `<img src="${th}" alt="">` : `<div class="fic">${f.src === 'quick' ? '✎' : f.src === 'barcode' ? '▥' : f.src === 'text' ? '✍︎' : '🍽'}</div>`}
     <div class="fmid"><b>${esc(f.name)}</b><small>${st || `${Math.round(x.p)}P · ${Math.round(x.c)}C · ${Math.round(x.f)}F${(f.mult || 1) !== 1 ? ' · ×' + f.mult : ''}${f.conf === 'low' ? ' · <span style="color:var(--amber)">check</span>' : ''}`}</small></div>
     <div class="fk">${f.status && f.status !== 'ok' ? '' : kc(x.kcal)}</div></a>`;
 }
 function snapButtons() {
   return `<div class="snap-row"><label class="btn primary snap"><input type="file" accept="image/*" capture="environment" data-food="photo" hidden>📷 Snap food</label>
-    <label class="btn snap2"><input type="file" accept="image/*" data-food="photo" hidden>🖼 Library</label></div>`;
+    <label class="btn snap2"><input type="file" accept="image/*" data-food="photo" hidden>🖼 Library</label></div>
+    <label class="btn block" style="margin:-4px 0 12px"><input type="file" accept="image/*" capture="environment" data-food="barcode" hidden>▥ Scan a barcode</label>`;
 }
 function viewFood() {
   const t0 = foodDay || startOfDay(Date.now()), isToday = t0 === startOfDay(Date.now());
   const T = foodTargets(), d = dayTot(t0), items = dayFood(t0), rec = recents();
   const dayLbl = isToday ? 'Today' : t0 === startOfDay(Date.now()) - DAY ? 'Yesterday' : dstr(t0, { weekday: 'long', day: 'numeric', month: 'short' });
   const setup = !aiCfg() ? `<div class="card hero"><div class="eyebrow">One-time setup</div><h2 style="margin:6px 0 6px">Turn on photo tracking</h2>
-      <p style="margin:0 0 12px;font-size:15px">Take a photo of any meal and it's logged for you: every item, calories, protein, carbs and fat. It takes 2 minutes to connect your own Claude key.</p>
+      <p style="margin:0 0 12px;font-size:15px">Take a photo of any meal and it's logged for you: every item, calories, protein, carbs and fat. Free. It takes 2 minutes to get a free Google key.</p>
       <button class="btn primary block" data-act="aiSetup">Set up</button></div>` : '';
   const tgt = !T.kcal ? `<div class="banner"><div><b>Set your targets.</b> A few details and your calories and protein are worked out from your own weight.</div><button class="btn sm primary" data-act="foodTargets">Set</button></div>` : '';
   const hero = `<div class="card food-hero">${kcalRing(d.kcal, T.kcal)}
@@ -2075,17 +2172,18 @@ function foodProgressCard() {
 
 /* ---------- sheets ---------- */
 function aiSetup() {
+  const c = aiCfg();
   sheet(`<h3>Photo food tracking</h3>
-    <p style="margin:0 0 10px;font-size:14px;color:var(--mut)">Photos are read by Claude using your own key. It costs a few pence per photo, billed to your Anthropic account. Photos go straight from this phone to Anthropic and nowhere else.</p>
+    <p style="margin:0 0 10px;font-size:14px;color:var(--mut)">Photos are read by Google's AI using a free key. No card needed.</p>
     <ol class="steps" style="font-size:14px">
-      <li>Open <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a> and sign up or sign in.</li>
-      <li>Go to <b>Billing</b> and add some credit (£5 lasts for well over 100 meals).</li>
-      <li>Go to <b>API keys</b> → <b>Create key</b>, name it <b>Lift Log</b>, and copy it.</li>
+      <li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> and sign in with your Google account.</li>
+      <li>Tap <b>Create API key</b> (accept the terms if asked), then copy it.</li>
       <li>Paste it below.</li></ol>
-    <input class="field" id="aiKey" placeholder="sk-ant-…" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <input class="field" id="aiKey" placeholder="AIza…" autocomplete="off" autocapitalize="off" spellcheck="false">
     <div class="err" id="err"></div>
     <button class="btn primary block" data-act="aiSave">Save key</button>
-    ${aiCfg() ? '<button class="btn block" data-act="aiOff">Remove key</button>' : ''}
+    <small style="display:block;margin:10px 0">On Google's free plan, Google may use your food photos to improve its products, and people at Google may look at them. Only photograph food. A paid Claude key (sk-ant-…) also works here if you ever want one.</small>
+    ${c ? `<button class="btn block" data-act="aiOff">Remove key (${c.prov === 'gemini' ? 'Google' : 'Claude'})</button>` : ''}
     <button class="btn block" data-act="closeSheet">Cancel</button>`);
 }
 function targetsSheet() {
@@ -2112,7 +2210,7 @@ function foodEdit(id) {
       <ul class="setlist">${f.items.map((i, k) => `<li><span>${esc(i.name)}<br><small style="color:var(--mut)">${esc(i.portion || '')}${i.g ? ' · ' + Math.round(i.g * m) + ' g' : ''}</small></span><span style="display:flex;gap:10px;align-items:center">${kc(i.kcal * m)} kcal<button class="icon" data-act="foodItemDel" data-id="${id}" data-k="${k}" aria-label="Remove">✕</button></span></li>`).join('')}</ul>
       <div class="eyebrow" style="color:var(--mut);margin:14px 0 6px">How much did you eat?</div>
       <div class="chips">${PORTIONS.map(p => `<button class="${p === m ? 'on' : ''}" data-act="foodMult" data-id="${id}" data-m="${p}">${p === 1 ? 'All of it' : '×' + p}</button>`).join('')}</div>` : ''}
-    <div class="eyebrow" style="color:var(--mut);margin:6px 0 6px">${f.src === 'quick' ? 'Change it' : 'Something wrong? Tell Claude'}</div>
+    <div class="eyebrow" style="color:var(--mut);margin:6px 0 6px">${f.src === 'quick' ? 'Change it' : 'Something wrong? Say what'}</div>
     <div class="quick"><input class="field" id="foodFix" placeholder="${f.src === 'quick' ? 'kcal' : 'e.g. it was 3 eggs, no butter'}" ${f.src === 'quick' ? 'inputmode="numeric"' : ''}><button class="btn primary" data-act="foodFix" data-id="${id}">${f.src === 'quick' ? 'Save' : 'Fix'}</button></div>
     <div class="set-line" style="margin-top:10px"><span>Meal</span><select class="field" style="width:150px" id="foodMeal" data-id="${id}">${MEALS.map(mm => `<option${mm === f.meal ? ' selected' : ''}>${mm}</option>`).join('')}</select></div>
     <div class="btn-row">${f.status === 'error' || f.status === 'queued' ? `<button class="btn primary" data-act="foodRetry" data-id="${id}">Try again</button>` : `<button class="btn" data-act="foodAgain" data-id="${id}">Log again now</button>`}<button class="btn danger" data-act="foodDel" data-id="${id}">Delete</button></div>
@@ -2129,17 +2227,29 @@ function quickSheet() {
 Object.assign(acts, {
   aiSetup,
   aiSave: async () => {
-    const k = ($('#aiKey').value || '').trim(), err = $('#err');
-    if (!/^sk-ant-/.test(k)) { err.textContent = "That doesn't look like a Claude key. It starts with sk-ant-."; return; }
+    const k = ($('#aiKey').value || '').trim(), err = $('#err'), prov = provOf(k);
+    if (!prov) { err.textContent = "That doesn't look like a key. A Google key starts with AIza."; return; }
     err.textContent = 'Checking…';
+    let models = null;
     try {
-      const { default: Anthropic } = await import('./vendor/anthropic-sdk-1.22.0.mjs');
-      await new Anthropic({ apiKey: k, dangerouslyAllowBrowser: true, maxRetries: 1 }).models.retrieve(FOOD_MODEL);
-    } catch (e) { if (e.status === 401 || e.status === 403) { err.textContent = "Claude didn't accept that key. Copy it again."; return; } if (offline(e)) { err.textContent = 'No signal. Try again when you are online.'; return; } }
-    localStorage.setItem(AIK, JSON.stringify({ key: await sealToSelf(k, 'liftlog-ai-v1'), at: Date.now() }));
+      if (prov === 'gemini') models = await gemModels(k);
+      else { const { default: Anthropic } = await import('./vendor/anthropic-sdk-1.22.0.mjs'); await new Anthropic({ apiKey: k, dangerouslyAllowBrowser: true, maxRetries: 1 }).models.retrieve(FOOD_MODEL); }
+    } catch (e) {
+      if (e.status === 400 || e.status === 401 || e.status === 403) { err.textContent = "That key wasn't accepted. Copy it again."; return; }
+      if (offline(e)) { err.textContent = 'No signal. Try again when you are online.'; return; }
+    }
+    localStorage.setItem(AIK, JSON.stringify({ prov, models, key: await sealToSelf(k, 'liftlog-ai-v1'), at: Date.now() }));
     foodClient = null; closeSheet(); cloudSoon(); toast('Photo tracking is on'); render(); retryQueued();
   },
-  aiOff: () => { if (!confirm('Remove your Claude key from this phone?')) return; localStorage.removeItem(AIK); foodClient = null; closeSheet(); cloudSoon(); render(); },
+  bcAdd: t => {
+    const b = bcPending && bcPending.prod; if (!b) return;
+    const g = t.dataset.g ? +t.dataset.g : num($('#bcG').value); if (!g) { toast('Enter the grams.'); return; }
+    const id = uid(), n = foodTime(), r = x => +(x * g / 100).toFixed(1);
+    if (bcPending.thumb) setThumb(id, bcPending.thumb);
+    S.food.push({ id, t: n, meal: mealFor(n), name: b.name, items: [{ name: b.name, portion: fmt(g) + ' g', g: Math.round(g), kcal: Math.round(b.k * g / 100), p: r(b.p), c: r(b.c), f: r(b.f) }], mult: 1, src: 'barcode', code: b.code, status: 'ok' });
+    bcPending = null; save(); closeSheet(); toast(`${b.name}: ${kc(b.k * g / 100)} kcal logged`); if (route().v !== 'food') location.hash = '#/food'; else render();
+  },
+  aiOff: () => { if (!confirm('Remove your key from this phone?')) return; localStorage.removeItem(AIK); foodClient = null; closeSheet(); cloudSoon(); render(); },
   foodDay: t => { const n = (foodDay || startOfDay(Date.now())) + (+t.dataset.d) * DAY; foodDay = Math.min(startOfDay(Date.now()), startOfDay(n + DAY / 2)); render(); },
   foodText: () => { const i = $('#foodTxt'); addText(i.value); i.value = ''; },
   foodQuick: quickSheet,
@@ -2184,6 +2294,7 @@ Object.assign(acts, {
 });
 document.addEventListener('change', e => {
   if (e.target.dataset.food === 'photo') { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) addPhoto(f); }
+  else if (e.target.dataset.food === 'barcode') { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) addBarcode(f); }
   else if (e.target.id === 'foodMeal') { const f = S.food.find(x => x.id === e.target.dataset.id); if (f) { f.meal = e.target.value; save(); render(); } }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'foodTxt') { e.preventDefault(); acts.foodText(); } else if (e.key === 'Enter' && e.target.id === 'foodFix') { e.preventDefault(); const b = document.querySelector('[data-act="foodFix"]'); b && b.click(); } });

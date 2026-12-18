@@ -1,8 +1,8 @@
 // Offline-first: the app opens instantly from the copy saved on the phone,
 // whatever the signal. A new version downloads in the background and
 // switches in on the next open.
-const CACHE = 'liftlog-v9';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-512.png', './vendor/anthropic-sdk-1.22.0.mjs'];
+const CACHE = 'liftlog-v10';
+const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE)
