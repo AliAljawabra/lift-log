@@ -325,6 +325,8 @@ input.field,select.field,textarea.field{border:1px solid transparent;border-radi
 .plan{list-style:none;margin:0 0 18px;padding:0;counter-reset:n}
 .plan li{display:flex;align-items:center;gap:12px;padding:9px 0;font-size:15px;counter-increment:n}
 .plan li[style]::before{display:none}.plan li::before{content:counter(n);flex:none;width:24px;height:24px;border-radius:50%;background:#ffffff12;color:var(--mut);font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.plan li[data-g]::before{content:attr(data-g);font-size:11px}.plan li[data-g$='2']{padding-top:0}.plan li[data-g$='1']:not(:first-child){margin-top:8px}
+.pairhint{font-size:13px;color:var(--mut);margin:8px 0 2px}.pairhint b{color:var(--ink)}
 .plan li span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .plan li b{font-size:13px;color:var(--acc);white-space:nowrap}
 .plan li b.mut{color:var(--mut);font-weight:600}
@@ -405,7 +407,7 @@ details.howto p{margin:0;font-size:14px;color:var(--mut);white-space:pre-wrap}
    - The programme is published encrypted (p/programme.enc) to this phone's
      public key; the private key is wrapped with the passcode. See tools/GYM.md.
    ===================================================================== */
-const VERSION = '2.14';
+const VERSION = '2.15';
 const KEY = 'liftlog.v2', KEYK = 'liftlog.key', PROGK = 'liftlog.prog';
 const DAY = 864e5;
 const CATS = ['Legs','Chest','Back','Shoulders','Arms','Core','Olympic','Conditioning','Other'];
@@ -984,7 +986,7 @@ function planLines(d) {
     const id = slug(x.name), c = coach(newEntry(id, x), { slot: d.slot }), ct = c && c.t && c.t.find(y => y.w !== '');
     const side = isUni(x) ? ' /side' : '';
     const right = ct ? `<b>${esc(ct.w)} ${S.units} × ${esc(ct.r)}${side}</b>` : `<b class="mut">${esc(rxSummary(x).replace(/ @ RIR \d/, ''))}</b>`;
-    return `<li><span>${esc(x.name)}</span>${right}</li>`;
+    return `<li${x.group ? ` data-g="${esc(x.group)}"` : ''}><span>${esc(x.name)}</span>${right}</li>`;
   }).slice(0, 4).join('') + ((d.exercises || []).length > 4 ? `<li style="counter-increment:none;color:var(--mut);font-size:14px;padding-left:36px">+ ${(d.exercises || []).length - 4} more</li>` : '');
 }
 function progCard() {
@@ -1234,11 +1236,24 @@ function advanceFocus(i) {
   w.focus = k < 0 ? null : k; focusJump = true;
 }
 let focusJump = false;
+/* pairs (A1/A2): after a set, go to the partner if it still has sets left */
+const grpOf = en => en && en.rx && en.rx.group ? String(en.rx.group).replace(/\d+$/, '') : null;
+function pairNext(i) {
+  const E = S.active.entries, g = grpOf(E[i]); if (!g) return -1;
+  const ids = E.map((e, k) => grpOf(e) === g ? k : -1).filter(k => k >= 0), p = ids.indexOf(i);
+  for (let d = 1; d < ids.length; d++) { const k = ids[(p + d) % ids.length]; if (!entryDone(E[k])) return k; }
+  return -1;
+}
+function pairHint(i) {
+  const E = S.active.entries, g = grpOf(E[i]); if (!g) return '';
+  const o = E.filter((e, k) => k !== i && grpOf(e) === g).map(e => exName(e.exId));
+  return o.length ? `<div class="pairhint">⇄ Paired with <b>${esc(o.join(', '))}</b>. One set of each, then rest.</div>` : '';
+}
 function miniCard(en, i) {
   const n = en.sets.filter(s => s.done).length, all = entryDone(en), x = en.rx;
   const sum = n ? en.sets.filter(s => s.done).map(setStr).join(', ') : x ? rxSummary(x) : en.sets.length + ' sets';
   return `<section class="card ex mini${all ? ' fin' : ''}" data-act="focusEx" data-i="${i}">
-    <span class="mi-chk">${all ? '✓' : n ? n + '/' + en.sets.length : i + 1}</span>
+    <span class="mi-chk">${all ? '✓' : n ? n + '/' + en.sets.length : x && x.group ? esc(x.group) : i + 1}</span>
     <div class="mi-mid"><b>${esc(exName(en.exId))}</b><small>${esc(sum)}</small></div><span class="mi-go">›</span></section>`;
 }
 function entryCard(en, i) {
@@ -1269,6 +1284,7 @@ function entryCard(en, i) {
     <div class="ex-top">${x && x.group ? `<span class="grp">${esc(x.group)}</span>` : ''}<button class="ex-name" data-act="exMenu" data-i="${i}">${esc(exName(en.exId))}</button>
       <button class="icon" data-act="exMenu" data-i="${i}" aria-label="Exercise options">•••</button></div>
     ${chips ? `<div class="rx">${chips}</div>` : ''}
+    ${pairHint(i)}
     ${x && x.notes ? `<details class="howto"><summary>How to do it</summary><p>${esc(x.notes)}</p></details>` : ''}
     ${(c => c ? `<div class="coach ${c.tone}"><b>Today</b>${esc(c.msg)}${c.why ? `<span class="why">${esc(c.why)}</span>` : ''}</div>` : '')(coach(en))}
     <div class="hint"${prev ? '' : ' hidden'}>${prev ? `${prev.label} (${ago(prev.date)}): <b>${prev.sets.map(setStr).join(', ')}</b>${prev.en && feelTxt(prev.en) ? ` · felt ${feelTxt(prev.en)}` : ''}${be0 ? ` · best e1RM ${fmt1(be0)}` : ''}` : ''}</div>
@@ -1303,9 +1319,11 @@ function toggleDone(i, j) {
   if (s.done) { s.done = false; save(); render(); return; }
   if (!fillDone(i, j)) { toast('Enter ' + TYPE_LBL[en.type || 'wr'].toLowerCase() + ' first'); return; }
   if (navigator.vibrate) navigator.vibrate(15);
-  const nx = en.sets[j + 1];
-  if (!(s.side === 'L' && nx && nx.side === 'R' && !nx.done)) startRest(i);
-  advanceFocus(i); flashKey = i + '-' + j; save(); render(); flashKey = '';
+  const nx = en.sets[j + 1], mid = s.side === 'L' && nx && nx.side === 'R' && !nx.done;
+  if (!mid) startRest(i);
+  const k = mid ? -1 : pairNext(i);
+  if (k >= 0) { S.active.focus = k; focusJump = true; } else advanceFocus(i);
+  flashKey = i + '-' + j; save(); render(); flashKey = '';
 }
 function finishWorkout(srpe) {
   const w = S.active;
@@ -2461,7 +2479,15 @@ function holdSecs(en, j) {
   return (ps && ps.r) || 30;
 }
 function estMins(d) {
-  let m = 0; for (const x of d.exercises || []) { const n = rxSets(x).length; m += n * (isUni(x) ? 2.3 : 1.7); }
+  // work ~0.8 min a set (x2 for one side at a time) + rest once per round of a pair
+  const ex = d.exercises || [], gl = x => x.group ? String(x.group).replace(/\d+$/, '') : null;
+  let m = 0;
+  ex.forEach((x, k) => {
+    const n = rxSets(x).length; m += n * (isUni(x) ? 1.4 : 0.8);
+    const nx = ex[k + 1]; if (gl(x) && nx && gl(nx) === gl(x)) return;
+    const rounds = gl(x) ? Math.max(...ex.filter(y => gl(y) === gl(x)).map(y => rxSets(y).length)) : n;
+    m += rounds * ((x.rest || (P && P.rest) || S.rest) / 60);
+  });
   return Math.max(10, Math.round(m / 5) * 5);
 }
 let TM = null;
