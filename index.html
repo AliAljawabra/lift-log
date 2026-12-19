@@ -105,6 +105,16 @@ label.lbl{display:block;font-size:13px;color:var(--mut);margin:12px 0 6px}
 .ex-name{flex:1;text-align:left;background:none;border:0;padding:0;font-size:17px;font-weight:700;color:var(--acc);min-width:0}
 .icon{background:none;border:0;color:var(--mut);font-size:18px;padding:4px 6px;letter-spacing:1px}
 .rx{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+.ex.mini{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer}
+.ex.mini .mi-chk{flex:none;width:34px;height:34px;border-radius:50%;background:var(--card2);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:var(--mut)}
+.ex.mini.fin .mi-chk{background:var(--acc);color:var(--acc-ink);font-size:17px}
+.ex.mini.fin b{color:var(--mut)}
+.mi-mid{flex:1;min-width:0}.mi-mid b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mi-mid small{color:var(--mut);font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mi-go{color:var(--dim);font-size:22px}
+.holdbtn{height:46px;border-radius:10px;border:1px solid #3f4d1e;background:var(--accbg);color:var(--acc);font-weight:800;font-size:14px;padding:0}
+.holdclock{font-size:96px;font-weight:800;text-align:center;letter-spacing:-.04em;margin:10px 0 0;font-variant-numeric:tabular-nums}
+.holdlbl{text-align:center;color:var(--mut);font-size:15px;margin-bottom:16px}
+.dots{display:flex;gap:10px;margin:10px 0 12px}.dots button{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:var(--card2);color:var(--acc-ink);font-weight:800;font-size:18px}.dots button.on{background:var(--acc);border-color:var(--acc)}
 .hint{font-size:13px;color:var(--mut);margin:6px 0 10px;line-height:1.4}
 .hint b{color:var(--ink)}
 .grid{display:grid;grid-template-columns:30px 1fr 74px 64px 46px;gap:7px;align-items:center}
@@ -316,7 +326,7 @@ ol.steps{padding-left:20px;line-height:1.6;margin:8px 0}
    - The programme is published encrypted (p/programme.enc) to this phone's
      public key; the private key is wrapped with the passcode. See tools/GYM.md.
    ===================================================================== */
-const VERSION = '2.12';
+const VERSION = '2.13';
 const KEY = 'liftlog.v2', KEYK = 'liftlog.key', PROGK = 'liftlog.prog';
 const DAY = 864e5;
 const CATS = ['Legs','Chest','Back','Shoulders','Arms','Core','Olympic','Conditioning','Other'];
@@ -695,6 +705,7 @@ function render() {
   const tab = v === 'day' ? 'programme' : (['programme', 'history', 'progress', 'more', 'food'].includes(v) ? v : 'today');
   document.querySelectorAll('#tabs a').forEach(el => el.classList.toggle('on', el.dataset.tab === tab));
   $('#tabs .dot').hidden = !S.active;
+  if (focusJump) { focusJump = false; const el = document.querySelector('section.ex:not(.mini)'); if (el) setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 350); }
   tick();
 }
 addEventListener('hashchange', () => { closeSheet(); render(); scrollTo(0, 0); });
@@ -859,7 +870,7 @@ function viewToday() {
     const label = d === td ? 'Today' : (P.weeks.some(w => w.days.some(x => x.date)) && !td ? 'Rest day · up next' : 'Up next');
     if (d) main += `<div class="card hero"><div class="eyebrow">${label} · ${esc(P.name)}</div>
         <h2 style="margin:6px 0 2px;font-size:20px">${esc(d.title || 'Day ' + d.day)}</h2>
-        <small>Week ${d.week}${d.wlabel ? ' (' + esc(d.wlabel) + ')' : ''} · Day ${d.day}${slotDate(d) ? ' · ' + dstr(slotDate(d)) : ''}</small>
+        <small>${slotDate(d) ? dstr(slotDate(d), { weekday: 'long', day: 'numeric', month: 'long' }) + ' · ' : ''}Week ${d.week}${d.wlabel ? ' (' + esc(d.wlabel) + ')' : ''} · ${(d.exercises || []).length} exercises · ~${estMins(d)} min</small>
         ${d.notes ? `<div class="notebox">${esc(d.notes)}</div>` : ''}
         <div style="margin-top:8px">${rxLines(d)}</div>
         <button class="btn primary block" style="margin-top:12px" data-act="startDay" data-slot="${d.slot}">Start session</button>
@@ -880,7 +891,7 @@ function viewToday() {
     : cc && cc.err ? `<div class="banner"><div><b>Backup problem.</b> ${esc(cc.err)}</div><button class="btn sm primary" data-act="cloudSetup">Fix</button></div>` : '';
   return `<h1>Today</h1>${installHint()}${backup}
     <div class="week">${strip}</div>
-    ${progCard()}${main}${foodTodayCard()}${weekCard}${bwCard}
+    ${progCard()}${dailyCard()}${main}${foodTodayCard()}${weekCard}${bwCard}
     <button class="btn block" data-act="startEmpty">Start a free workout</button>
     <div class="btn-row" style="margin-top:0"><button class="btn" data-act="plates">Plate calc</button><button class="btn" data-act="oneRM">1RM calc</button></div>`;
 }
@@ -924,7 +935,7 @@ function viewDay(slot) {
   if (!d) return '<a class="back" href="#/programme">‹ Programme</a><p class="empty">Session not found.</p>';
   const s = doneSess(slot), sk = isSkipped(slot);
   return `<a class="back" href="#/programme">‹ Programme</a>
-    <div class="eyebrow" style="margin-top:8px">Week ${d.week} · Day ${d.day}${slotDate(d) ? ' · ' + dstr(slotDate(d)) : ''}</div>
+    <div class="eyebrow" style="margin-top:8px">${slotDate(d) ? dstr(slotDate(d), { weekday: 'long', day: 'numeric', month: 'long' }) + ' · ' : ''}Week ${d.week}</div>
     <h1 style="margin-top:4px">${esc(d.title || 'Day ' + d.day)}</h1>
     ${d.notes ? `<div class="notebox">${esc(d.notes)}</div>` : ''}
     ${(d.exercises || []).map(x => {
@@ -1111,18 +1122,38 @@ function viewLogger() {
       <div class="wk-meta">${w.editOf ? 'Editing ' + dstr(w.start) : `<span id="clock"></span> · ${done}/${tot} sets`}${w.ready ? ' · readiness ' + readyScore(w.ready) + '%' : ''}</div></div>
       <button class="btn primary sm" data-act="finish">${w.editOf ? 'Save' : 'Finish'}</button></div>
     ${w.dayNotes ? `<div class="notebox">${esc(w.dayNotes)}</div>` : ''}
-    ${w.entries.map(entryCard).join('') || '<p class="empty">Add your first exercise.</p>'}
+    ${w.entries.map((en, i) => i === curFocus(w) ? entryCard(en, i) : miniCard(en, i)).join('') || '<p class="empty">Add your first exercise.</p>'}
     <button class="btn block" data-act="addEx">+ Add exercise</button>
     <textarea class="field notes" data-in="wnotes" placeholder="Notes for you or your coach: how it felt, anything that hurt…">${esc(w.notes)}</textarea>
     <button class="btn danger block" data-act="discard">${w.editOf ? 'Cancel editing' : 'Discard workout'}</button>`;
 }
 let flashKey = '';
+/* one exercise open at a time: the first one not finished, or the one you tapped */
+const entryDone = en => en.sets.length > 0 && en.sets.every(s => s.done);
+function curFocus(w) {
+  if (w.focus != null && w.entries[w.focus]) return w.focus;
+  const k = w.entries.findIndex(e => !entryDone(e)); return k < 0 ? -1 : k;
+}
+function advanceFocus(i) {
+  const w = S.active; if (!entryDone(w.entries[i])) return;
+  const n = w.entries.length; let k = -1;
+  for (let d = 1; d <= n; d++) { const c = (i + d) % n; if (!entryDone(w.entries[c])) { k = c; break; } }
+  w.focus = k < 0 ? null : k; focusJump = true;
+}
+let focusJump = false;
+function miniCard(en, i) {
+  const n = en.sets.filter(s => s.done).length, all = entryDone(en), x = en.rx;
+  const sum = n ? en.sets.filter(s => s.done).map(setStr).join(', ') : x ? rxSummary(x) : en.sets.length + ' sets';
+  return `<section class="card ex mini${all ? ' fin' : ''}" data-act="focusEx" data-i="${i}">
+    <span class="mi-chk">${all ? '✓' : n ? n + '/' + en.sets.length : i + 1}</span>
+    <div class="mi-mid"><b>${esc(exName(en.exId))}</b><small>${esc(sum)}</small></div><span class="mi-go">›</span></section>`;
+}
 function entryCard(en, i) {
   const A = S.active, prev = prevFor(en.exId, A.slot, A.editOf), x = en.rx, T = en.type || 'wr';
   const mi = maxInfo(en.ofId || en.exId), bw0 = bestW(en.exId, A.editOf), be0 = bestE1(en.exId, A.editOf);
   const rows = en.sets.map((s, j) => {
     const p = prevSet(prev, en, j), ph = placeholder(en, j, prev);
-    const tgt = s.tl ? (s.tw != null ? `${fmt(s.tw)}${s.tmin ? '+' : ''}×${s.tr}` : `${s.tr} @ ${s.tl}`) : (s.tr ? `× ${s.tr}` : '');
+    const tgt = s.tl && s.tw != null ? `${fmt(s.tw)}${s.tmin ? '+' : ''}×${s.tr}` : '';
     let cmp = '', pr = '';
     if (s.done && p) {
       const cw = num(s.w) || 0, pw = p.w || 0, cr = num(s.r) || 0, prr = p.r || 0;
@@ -1133,7 +1164,7 @@ function entryCard(en, i) {
     return `<div class="grid row${s.side === 'R' ? ' sideR' : ''}${s.done ? ' done' : ''}${flashKey === i + '-' + j ? ' flash' : ''}">
       <span class="n">${s.side ? `${en.sets.slice(0, j + 1).filter(x => x.side === s.side).length}<i class="sd ${s.side}">${s.side}</i>` : j + 1}</span>
       <span class="prev"><b>${p ? setStr(Object.assign({}, p, { side: '' })) : '—'}${cmp}${pr}</b>${tgt ? `<span>target ${esc(tgt)}</span>` : ''}</span>
-      <input data-in="w" data-i="${i}" data-j="${j}" inputmode="decimal" enterkeyhint="next" placeholder="${esc(ph.w || (T === 'r' ? 'BW' : ''))}" value="${esc(s.w)}" aria-label="Weight">
+      ${T === 't' && !s.w ? `<button class="holdbtn" data-act="hold" data-i="${i}" data-j="${j}" aria-label="Start hold timer">▶ ${holdSecs(en, j)}s</button>` : `<input data-in="w" data-i="${i}" data-j="${j}" inputmode="decimal" enterkeyhint="next" placeholder="${esc(ph.w || (T === 'r' ? 'BW' : ''))}" value="${esc(s.w)}" aria-label="Weight">`}
       <input data-in="r" data-i="${i}" data-j="${j}" inputmode="numeric" enterkeyhint="done" placeholder="${esc(ph.r)}" value="${esc(s.r)}" aria-label="${TYPE_LBL[T]}">
       <button class="chk" data-act="done" data-i="${i}" data-j="${j}" aria-label="Set done">✓</button></div>`;
   }).join('');
@@ -1147,7 +1178,7 @@ function entryCard(en, i) {
     ${chips ? `<div class="rx">${chips}</div>` : ''}
     ${x && x.notes ? `<div class="notebox">${esc(x.notes)}</div>` : ''}
     ${(c => c ? `<div class="coach ${c.tone}"><b>Today</b>${esc(c.msg)}${c.why ? `<span class="why">${esc(c.why)}</span>` : ''}</div>` : '')(coach(en))}
-    <div class="hint">${prev ? `${prev.label} (${ago(prev.date)}): <b>${prev.sets.map(setStr).join(', ')}</b>${prev.en && feelTxt(prev.en) ? ` · felt ${feelTxt(prev.en)}` : ''}${be0 ? ` · best e1RM ${fmt1(be0)}` : ''}` : 'First time logging this. Set a baseline.'}</div>
+    <div class="hint"${prev ? '' : ' hidden'}>${prev ? `${prev.label} (${ago(prev.date)}): <b>${prev.sets.map(setStr).join(', ')}</b>${prev.en && feelTxt(prev.en) ? ` · felt ${feelTxt(prev.en)}` : ''}${be0 ? ` · best e1RM ${fmt1(be0)}` : ''}` : ''}</div>
     <div class="grid head"><span>Set</span><span>Previous</span><span>${S.units}</span><span>${TYPE_LBL[T]}</span><span></span></div>
     ${rows}
     <div class="feel">${FEEL.map(f => `<button class="${f.k}${(f.k === 'hurt' ? en.pain >= 2 : en.diff === f.d) ? ' on' : ''}" data-act="feel" data-i="${i}" data-k="${f.k}">${f.l}</button>`).join('')}</div>
@@ -1181,7 +1212,7 @@ function toggleDone(i, j) {
   if (navigator.vibrate) navigator.vibrate(15);
   const nx = en.sets[j + 1];
   if (!(s.side === 'L' && nx && nx.side === 'R' && !nx.done)) startRest(i);
-  flashKey = i + '-' + j; save(); render(); flashKey = '';
+  advanceFocus(i); flashKey = i + '-' + j; save(); render(); flashKey = '';
 }
 function finishWorkout(srpe) {
   const w = S.active;
@@ -1699,7 +1730,7 @@ const acts = {
   allDone: t => {
     const i = +t.dataset.i, en = S.active.entries[i]; let n = 0, miss = 0;
     en.sets.forEach((s, j) => { if (!s.done) { if (fillDone(i, j)) n++; else miss++; } });
-    if (n) { startRest(i); if (navigator.vibrate) navigator.vibrate(20); }
+    if (n) { startRest(i); if (navigator.vibrate) navigator.vibrate(20); advanceFocus(i); }
     if (miss) toast('Enter ' + TYPE_LBL[en.type || 'wr'].toLowerCase() + ' for the remaining sets');
     save(); render();
   },
@@ -2321,6 +2352,81 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'foodTxt') { e.preventDefault(); acts.foodText(); } else if (e.key === 'Enter' && e.target.id === 'foodFix') { e.preventDefault(); const b = document.querySelector('[data-act="foodFix"]'); b && b.click(); } });
 
+
+/* ---------- timers for holds (side plank, isometrics) ---------- */
+function holdSecs(en, j) {
+  const s = en.sets[j], tr = String((s && s.tr) || (en.rx && en.rx.reps) || ''), m = tr.match(/\d+/g);
+  if (m) return Math.max(...m.map(Number));
+  const p = prevFor(en.exId, S.active.slot, S.active.editOf), ps = p && prevSet(p, en, j);
+  return (ps && ps.r) || 30;
+}
+function estMins(d) {
+  let m = 0; for (const x of d.exercises || []) { const n = rxSets(x).length; m += n * (isUni(x) ? 2.3 : 1.7); }
+  return Math.max(10, Math.round(m / 5) * 5);
+}
+let TM = null;
+/* steps: [{label, secs, kind: 'ready'|'hold'|'rest'}]; done(heldSecsOfLastHold, stoppedEarly) */
+function runTimer(title, steps, done) {
+  stopTimer(); unlockAudio(); wake(true);
+  TM = { title, steps, k: 0, end: Date.now() + steps[0].secs * 1000, done, iv: setInterval(timerTick, 200) };
+  timerDraw();
+}
+function timerDraw() {
+  const t = TM; if (!t) return; const st = t.steps[t.k], left = Math.max(0, Math.ceil((t.end - Date.now()) / 1000));
+  const holds = t.steps.filter(x => x.kind === 'hold').length, hn = t.steps.slice(0, t.k + 1).filter(x => x.kind === 'hold').length;
+  const col = st.kind === 'hold' ? 'var(--acc)' : st.kind === 'rest' ? '#7cc4ff' : 'var(--amber)';
+  sheet(`<h3 style="text-align:center;margin-bottom:0">${esc(t.title)}</h3>
+    <div class="holdclock" id="tmClock" style="color:${col}">${left}</div>
+    <div class="holdlbl">${st.kind === 'ready' ? 'Get ready…' : st.kind === 'rest' ? 'Rest' : 'Hold' + (holds > 1 ? ` ${hn} of ${holds}` : '')}${st.label ? ' · ' + esc(st.label) : ''}</div>
+    <div class="btn-row">${st.kind === 'hold' ? '<button class="btn primary" data-act="tmStop">Stop &amp; log</button>' : '<button class="btn primary" data-act="tmSkip">Skip</button>'}<button class="btn" data-act="tmCancel">Cancel</button></div>`);
+  $('#sheet .sheet-bg').removeAttribute('data-act');
+}
+function timerTick() {
+  const t = TM; if (!t) return;
+  const left = Math.ceil((t.end - Date.now()) / 1000), c = $('#tmClock');
+  if (c) c.textContent = Math.max(0, left); else { stopTimer(); return; }
+  if (left <= 3 && left > 0 && t.steps[t.k].kind !== 'hold' && t.lastPip !== left) { t.lastPip = left; if (navigator.vibrate) navigator.vibrate(30); }
+  if (left <= 0) timerNext(false);
+}
+function timerNext(early) {
+  const t = TM, st = t.steps[t.k];
+  if (st.kind === 'hold') { beep(); if (navigator.vibrate) navigator.vibrate([80, 60, 80]); t.held = early ? Math.round(st.secs - (t.end - Date.now()) / 1000) : st.secs; }
+  if (early && st.kind === 'hold' || t.k >= t.steps.length - 1) { const f = t.done, h = t.held; stopTimer(); closeSheet(); f(h, early); return; }
+  t.k++; t.end = Date.now() + t.steps[t.k].secs * 1000; timerDraw();
+}
+function stopTimer() { if (TM) { clearInterval(TM.iv); TM = null; if (!S.active) wake(false); } }
+
+/* ---------- daily rehab (things done several times a day, not in the gym) ---------- */
+const dkey = () => iso(startOfDay(Date.now()) + 12 * 3600e3);
+function dailyCount(id) { return ((S.daily || {})[dkey()] || {})[id] || 0; }
+function setDaily(id, n) { S.daily = S.daily || {}; const k = dkey(); S.daily[k] = S.daily[k] || {}; S.daily[k][id] = n;
+  const keep = Object.keys(S.daily).sort().slice(-60); for (const d in S.daily) if (!keep.includes(d)) delete S.daily[d]; save(); }
+function dailyCard() {
+  const L = P && Array.isArray(P.daily) ? P.daily : []; if (!L.length) return '';
+  return `<div class="card"><div class="eyebrow">Daily rehab</div>${L.map(x => { const n = dailyCount(x.id), t = x.times || 1;
+    return `<div style="margin-top:8px"><div class="ex-top"><b style="flex:1;font-size:16px">${esc(x.name)}</b><small>${n >= t ? '✓ done today' : `${n} of ${t} today`}</small></div>
+      <small style="display:block;margin-top:2px">${esc(x.detail || '')}</small>
+      <div class="dots">${Array.from({ length: t }, (_, k) => `<button class="${k < n ? 'on' : ''}" data-act="dailyTap" data-id="${esc(x.id)}" data-k="${k}" aria-label="Round ${k + 1}">${k < n ? '✓' : ''}</button>`).join('')}</div>
+      ${x.hold && n < t ? `<button class="btn primary block" data-act="dailyRun" data-id="${esc(x.id)}">▶ Start round ${n + 1}: ${x.sets || 1} × ${x.hold}s holds</button>` : ''}</div>`; }).join('')}</div>`;
+}
+Object.assign(acts, {
+  focusEx: t => { const w = S.active, i = +t.dataset.i; w.focus = i; focusJump = true; save(); render(); },
+  hold: t => {
+    const i = +t.dataset.i, j = +t.dataset.j, en = S.active.entries[i], s = en.sets[j], secs = holdSecs(en, j);
+    runTimer(exName(en.exId) + (s.side ? ` · ${s.side === 'L' ? 'left' : 'right'}` : ''), [{ kind: 'ready', secs: 3 }, { kind: 'hold', secs }], held => {
+      if (!held) return; s.r = String(held); render(); toggleDone(i, j);
+    });
+  },
+  tmStop: () => timerNext(true),
+  tmSkip: () => timerNext(false),
+  tmCancel: () => { stopTimer(); closeSheet(); },
+  dailyTap: t => { const k = +t.dataset.k, n = dailyCount(t.dataset.id); setDaily(t.dataset.id, k < n ? k : k + 1); render(); },
+  dailyRun: t => {
+    const x = P.daily.find(d => d.id === t.dataset.id), steps = [{ kind: 'ready', secs: 5, label: 'tiptoes, then lower to level' }];
+    for (let k = 0; k < (x.sets || 1); k++) { if (k) steps.push({ kind: 'rest', secs: x.rest || 30 }); steps.push({ kind: 'hold', secs: x.hold }); }
+    runTimer(x.name, steps, (h, early) => { if (early) return; setDaily(x.id, Math.min(x.times || 1, dailyCount(x.id) + 1)); toast('Round done ✓'); render(); });
+  }
+});
 
 /* ---------- weigh & log: pick a food, type the grams from your scale ----------
    Generic foods come from the UK government's food table (McCance & Widdowson's CoFID 2021,
