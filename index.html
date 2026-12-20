@@ -384,67 +384,44 @@ a.ex-name{display:inline-block;padding:8px 0}
 .chart text{font-size:11px}
 .missbar{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:16px;padding:10px 12px 10px 16px;margin:0 0 14px;font-size:14px;color:var(--mut)}
 .missbar span{flex:1}
-.swatches{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.swatches button{height:46px;border-radius:12px;border:0;display:flex;align-items:center;gap:8px;padding:0 10px;font-weight:700;font-size:13px}.swatches button i{width:12px;height:12px;border-radius:50%;flex:none}.swatches button.on{outline:2px solid var(--acc);outline-offset:2px}
-@font-face{font-family:'Barlow Condensed';font-weight:600;font-style:normal;font-display:swap;src:url(fonts/barlow-condensed-latin-600-normal.woff2) format('woff2')}
-@font-face{font-family:'Barlow Condensed';font-weight:700;font-style:normal;font-display:swap;src:url(fonts/barlow-condensed-latin-700-normal.woff2) format('woff2')}
-@font-face{font-family:'JetBrains Mono';font-weight:400;font-style:normal;font-display:swap;src:url(fonts/jetbrains-mono-latin-400-normal.woff2) format('woff2')}
-@font-face{font-family:'JetBrains Mono';font-weight:700;font-style:normal;font-display:swap;src:url(fonts/jetbrains-mono-latin-700-normal.woff2) format('woff2')}
-@font-face{font-family:'Instrument Serif';font-weight:400;font-style:normal;font-display:swap;src:url(fonts/instrument-serif-latin-400-normal.woff2) format('woff2')}
-@font-face{font-family:'Fraunces';font-weight:600;font-style:normal;font-display:swap;src:url(fonts/fraunces-latin-600-normal.woff2) format('woff2')}
-@font-face{font-family:'Archivo';font-weight:800;font-style:normal;font-display:swap;src:url(fonts/archivo-latin-800-normal.woff2) format('woff2')}
-/* ===== design system hooks: each theme sets typeface, weight, case and shape ===== */
-:root{--head:var(--sans);--hw:800;--num:var(--sans);--ht:none;--hls:-.03em;--rb:14px}
-h1,h2,h3,.hero-title,.ex-name,.wk-name,.headline,.win h3{font-family:var(--head);font-weight:var(--hw);text-transform:var(--ht);letter-spacing:var(--hls)}
-.stat b,.tile b,.trend .val,#restT,.holdclock,.grid.row input,.fk,.stat-row b,.plan li b,.hero-meta span,.week div b{font-family:var(--num)}
-.card,.stat,.tile,.trend,.banner,.missbar{border-radius:var(--r)}
-.btn{border-radius:var(--rb)}.btn.xl{border-radius:var(--rb)}
-/* Scoreboard: stadium/broadcast */
-[data-theme=scoreboard]{--head:'Barlow Condensed',var(--sans);--num:'Barlow Condensed',var(--sans);--hw:700;--ht:uppercase;--hls:.01em;--r:6px;--rb:4px}
-[data-theme=scoreboard] h1{font-size:44px;line-height:1}
-[data-theme=scoreboard] .hero-title{font-size:40px;line-height:1}
-[data-theme=scoreboard] .btn{text-transform:uppercase;letter-spacing:.06em;font-family:'Barlow Condensed',var(--sans);font-weight:700;font-size:18px}
-[data-theme=scoreboard] .btn.xl{font-size:22px}
-[data-theme=scoreboard] .stat b,[data-theme=scoreboard] .tile b{font-size:34px;font-weight:700}
-[data-theme=scoreboard] .eyebrow{color:var(--acc)}
-[data-theme=scoreboard] .card.hero{box-shadow:inset 4px 0 0 var(--acc)}
-/* Logbook: a printed training notebook */
-[data-theme=logbook]{--head:'JetBrains Mono',ui-monospace,monospace;--num:'JetBrains Mono',ui-monospace,monospace;--hw:700;--hls:-.02em;--r:4px;--rb:4px}
-[data-theme=logbook] h1{font-size:28px}
-[data-theme=logbook] .hero-title{font-size:26px}
-[data-theme=logbook] .card,[data-theme=logbook] .stat,[data-theme=logbook] .tile,[data-theme=logbook] .trend{box-shadow:inset 0 0 0 1.5px var(--ink)}
-[data-theme=logbook] .btn{box-shadow:inset 0 0 0 1.5px var(--ink);font-family:'JetBrains Mono',monospace;font-size:15px}
-[data-theme=logbook] .btn.primary,[data-theme=logbook] .btn.ghost{box-shadow:none}
-[data-theme=logbook] .eyebrow,[data-theme=logbook] .hello{font-family:'JetBrains Mono',monospace}
-[data-theme=logbook] .plan li{border-bottom:1px dashed var(--line)}
-[data-theme=logbook] .hero-meta span{background:none;box-shadow:inset 0 0 0 1px var(--ink)}
-/* Editorial: magazine layout, serif display type, hairlines */
-[data-theme=editorial]{--head:'Instrument Serif',ui-serif,Georgia,serif;--hw:400;--hls:-.01em;--r:2px;--rb:99px}
-[data-theme=editorial] h1{font-size:50px;line-height:1;margin-bottom:20px}
-[data-theme=editorial] .hero-title{font-size:46px;line-height:1}
-[data-theme=editorial] .ex-name{font-size:28px}
-[data-theme=editorial] .wk-name{font-size:26px}
-[data-theme=editorial] .card,[data-theme=editorial] .stat,[data-theme=editorial] .tile{background:transparent;box-shadow:inset 0 1px 0 var(--ink);border-radius:0;padding-left:0;padding-right:0}
-[data-theme=editorial] section.ex:not(.mini){box-shadow:inset 0 1px 0 var(--ink)}
-[data-theme=editorial] .ex.mini{box-shadow:inset 0 1px 0 var(--line);border-radius:0}
-[data-theme=editorial] .eyebrow{color:var(--mut);letter-spacing:.14em}
-[data-theme=editorial] .stat b,[data-theme=editorial] .tile b{font-family:'Instrument Serif',serif;font-weight:400;font-size:38px}
-/* Club: heritage sports club */
-[data-theme=club]{--head:'Fraunces',ui-serif,Georgia,serif;--hw:600;--hls:-.02em;--r:16px;--rb:12px}
-[data-theme=club] h1{font-size:36px}
-[data-theme=club] .eyebrow{color:var(--amber);letter-spacing:.16em}
-[data-theme=club] .card.hero{box-shadow:inset 0 0 0 1px var(--amberline)}
-/* Swiss: poster grotesk, hard edges */
-[data-theme=swiss]{--head:'Archivo',var(--sans);--hw:800;--hls:-.045em;--r:0px;--rb:0px}
-[data-theme=swiss] h1{font-size:48px;line-height:.95}
-[data-theme=swiss] .hero-title{font-size:42px;line-height:.95}
-[data-theme=swiss] .ex-name{font-size:24px}
-[data-theme=swiss] .btn{font-weight:800}
-[data-theme=swiss] .eyebrow{color:var(--ink)}
-[data-theme=swiss] .card.hero{background:var(--ink);color:var(--bg)}
-[data-theme=swiss] .card.hero .eyebrow{color:var(--acc)}
-[data-theme=swiss] .card.hero .hero-meta span{background:color-mix(in srgb,var(--bg) 14%,transparent);color:var(--bg)}
-[data-theme=swiss] .card.hero .plan li::before{background:color-mix(in srgb,var(--bg) 16%,transparent);color:var(--bg)}
-[data-theme=swiss] .card.hero .plan li b.mut,[data-theme=swiss] .card.hero .btn.ghost{color:color-mix(in srgb,var(--bg) 65%,transparent)}
+/* ===== Premium: muted, data-first, thin numerals, hairline cards ===== */
+:root{--r:16px;--rb:12px;--hw:600;--hls:-.02em}
+body{letter-spacing:-.005em}
+h1{font-size:30px;font-weight:600}
+.card,.stat,.tile,.trend{background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+.card.hero{background:var(--card);box-shadow:inset 0 0 0 1px var(--line);padding:20px}
+.eyebrow,.k{font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
+.btn{background:transparent;box-shadow:inset 0 0 0 1px var(--line);font-weight:600}
+.btn.primary{background:var(--acc);color:var(--acc-ink);box-shadow:none}
+.btn.ghost{box-shadow:none}
+.pill{background:transparent;box-shadow:inset 0 0 0 1px var(--line);color:var(--mut);font-weight:600}
+.stat b,.tile b,.trend .val,.stat-row b{font-weight:300;letter-spacing:-.02em}
+#tabs a.on{color:var(--acc)}
+.hello{font-size:13px;color:var(--mut);font-weight:500;letter-spacing:.02em}
+/* home */
+.home-h{font-size:28px;font-weight:500;letter-spacing:-.02em;margin:4px 0 18px}
+.sess-t{font-size:26px;font-weight:500;letter-spacing:-.02em;margin:8px 0 4px}
+.sess-m{color:var(--mut);font-size:14px;margin-bottom:16px}
+.row2{display:flex;gap:8px;margin-top:8px}.row2 .btn{flex:1;min-height:44px;font-size:14px}
+.nut{display:flex;gap:18px;align-items:center}
+.nut .ring{position:relative;width:132px;height:132px;flex:none}
+.nut .ring svg{width:132px;height:132px}
+.nut .ring div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.nut .ring b{font-size:32px;font-weight:300;letter-spacing:-.03em;line-height:1}
+.nut .ring small{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin-top:6px}
+.nut .side{flex:1;min-width:0}
+.mrow{margin:0 0 12px}.mrow:last-child{margin:0}
+.mrow .top{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}.mrow .top b{color:var(--ink);font-weight:500}
+.mbar{height:4px;border-radius:9px;background:var(--line);margin-top:6px;overflow:hidden}.mbar i{display:block;height:100%;border-radius:9px;background:var(--acc)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}
+.gt{display:block;text-align:left;border:0;color:inherit;text-decoration:none;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);border-radius:var(--r);padding:16px;min-height:112px}
+.gt .v{font-size:26px;font-weight:300;letter-spacing:-.02em;margin-top:8px;line-height:1.1}
+.gt .v small{font-size:14px;color:var(--mut)}
+.gt .s{font-size:13px;color:var(--mut);margin-top:4px}
+.gt .mbar{margin-top:10px}
+.trendc svg{width:100%;height:56px;display:block;margin:10px 0 6px}
+.wbtns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.wbtns .btn{min-height:56px;font-size:16px}
 /* finish */
 .win{text-align:center;padding:6px 0 4px}
 .win .big{font-size:52px;line-height:1;margin-bottom:6px}
@@ -485,7 +462,7 @@ h1,h2,h3,.hero-title,.ex-name,.wk-name,.headline,.win h3{font-family:var(--head)
    - The programme is published encrypted (p/programme.enc) to this phone's
      public key; the private key is wrapped with the passcode. See tools/GYM.md.
    ===================================================================== */
-const VERSION = '2.18';
+const VERSION = '2.19';
 const KEY = 'liftlog.v2', KEYK = 'liftlog.key', PROGK = 'liftlog.prog';
 const DAY = 864e5;
 const CATS = ['Legs','Chest','Back','Shoulders','Arms','Core','Olympic','Conditioning','Other'];
@@ -543,17 +520,12 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().
 
 /* ================= Colours ================= */
 const THEMES = {
-  scoreboard: { name: 'Scoreboard', bg: '#0b0b0b', card: '#161616', card2: '#222222', line: '#303030', ink: '#f5f5f0', mut: '#a3a39b', dim: '#82827a', acc: '#ffd60a', accInk: '#111111', amber: '#ff9f1a', red: '#ff4d3d', blue: '#5fb3ff' },
-  logbook:    { name: 'Logbook', bg: '#f2ede1', card: '#fbf8f1', card2: '#e8e2d3', line: '#cfc7b4', ink: '#211f1b', mut: '#5e594f', dim: '#7f796d', acc: '#c4321c', accInk: '#ffffff', amber: '#a45f00', red: '#b3261e', blue: '#2a5d8f', light: 1 },
-  editorial:  { name: 'Editorial', bg: '#f6f4ef', card: '#ffffff', card2: '#ebe8e1', line: '#d8d4ca', ink: '#111111', mut: '#5f5c56', dim: '#86827a', acc: '#111111', accInk: '#ffffff', amber: '#a35c00', red: '#b42318', blue: '#2453a6', light: 1 },
-  club:       { name: 'Club', bg: '#0e2219', card: '#163126', card2: '#1f3d30', line: '#2b4a3c', ink: '#f2ead6', mut: '#b5b09a', dim: '#918d78', acc: '#efe3c4', accInk: '#0e2219', amber: '#d4a64a', red: '#f07a6a', blue: '#8fc1e3' },
-  swiss:      { name: 'Swiss', bg: '#ffffff', card: '#f1f1f1', card2: '#e4e4e4', line: '#d0d0d0', ink: '#0a0a0a', mut: '#555555', dim: '#7a7a7a', acc: '#e10600', accInk: '#ffffff', amber: '#b35c00', red: '#c40000', blue: '#0047bb', light: 1 },
-  mono:       { name: 'Mono', bg: '#000000', card: '#121212', card2: '#1d1d1d', line: '#2c2c2c', ink: '#ffffff', mut: '#9d9d9d', dim: '#7d7d7d', acc: '#ffffff', accInk: '#000000', amber: '#ffb020', red: '#ff453a', blue: '#64a8ff' },
+  premium: { name: 'Premium', bg: '#0c0f12', card: '#12161b', card2: '#1a2027', line: '#222a32', ink: '#e8ebee', mut: '#8a949e', dim: '#76808a', acc: '#c9b68a', accInk: '#17140c', amber: '#e0a458', red: '#e5735f', blue: '#7fa8c9' },
 };
-let TH = THEMES.mono;
+let TH = THEMES.premium;
 function applyTheme(k) {
   if (k) localStorage.setItem('liftlog.theme', k);
-  TH = THEMES[localStorage.getItem('liftlog.theme')] || THEMES.mono;
+  TH = THEMES[localStorage.getItem('liftlog.theme')] || THEMES.premium;
   const r = document.documentElement.style, m = { bg: '--bg', card: '--card', card2: '--card2', line: '--line', ink: '--ink', mut: '--mut', dim: '--dim', acc: '--acc', accInk: '--acc-ink', amber: '--amber', red: '--red', blue: '--blue' };
   for (const x in m) r.setProperty(m[x], TH[x]);
   r.colorScheme = TH.light ? 'light' : 'dark';
@@ -1042,55 +1014,61 @@ function installHint() {
 function viewToday() {
   const now = Date.now(), w0 = startOfWeek(now), t0 = startOfDay(now), hr = new Date().getHours();
   const wk = shown().filter(s => s.start >= w0);
-  const strip = Array.from({ length: 7 }, (_, i) => {
-    const t = addDays(w0, i), n = shown().filter(s => startOfDay(s.start) === t).length;
-    const sched = P && progDays().find(d => slotDate(d) === t);
-    return `<div class="${t === t0 ? 'today' : ''} ${n ? 'done' : ''}">${dstr(t, { weekday: 'narrow' })}<b>${new Date(t).getDate()}</b><i>${n ? '✓' : sched ? '•' : ''}</i></div>`;
-  }).join('');
-  let main = '';
-  if (progStatus === 'wrongkey') main = `<div class="card"><div class="eyebrow">Programme</div><p>Your programme was locked to a different key, so this phone can't open it. Go to <b>More → Link code</b> and send that code to Claude to have it re-published for this phone.</p><button class="btn block" data-act="checkProg">Check again</button></div>`;
-  else if (!P) main = `<div class="card hero"><div class="eyebrow">One step to go</div><div class="hero-title">Connect your programme</div>
-      <p style="margin:6px 0 16px;font-size:15px;color:var(--mut)">Send Claude your link code and your programme. It arrives encrypted so that only this phone can open it.</p>
-      <button class="btn primary xl block" data-act="showLink">Show my link code</button>
-      <button class="btn ghost block" data-act="checkProg">Check for programme</button></div>`;
+  // --- session ---
+  let sess = '';
+  if (progStatus === 'wrongkey') sess = `<div class="card"><div class="eyebrow">Programme</div><p>Your programme was locked to a different key. Go to <b>More → Link code</b> and send that code to Claude.</p><button class="btn block" data-act="checkProg">Check again</button></div>`;
+  else if (!P) sess = `<div class="card hero"><div class="eyebrow">Get started</div><div class="sess-t">Connect your programme</div><div class="sess-m">Send Claude your link code. Your programme arrives encrypted for this phone only.</div><button class="btn primary xl block" data-act="showLink">Show my link code</button><button class="btn ghost block" data-act="checkProg">Check for programme</button></div>`;
   else {
-    const td = todayDay(), nx = nextDay();
-    const doneToday = td && doneSess(td.slot);
+    const td = todayDay(), nx = nextDay(), doneToday = td && doneSess(td.slot);
     const d = (td && !doneToday && !isSkipped(td.slot)) ? td : nx;
-    if (doneToday) main += `<div class="card hero donecard"><div class="big">✓</div><div class="hero-title" style="font-size:26px">Today's session is done</div>
-        <p style="color:var(--mut);margin:4px 0 0">${streak() > 1 ? `${streak()} weeks in a row. ` : ''}Rest and recover${nx && slotDate(nx) ? `. Next: <b style="color:var(--ink)">${esc(nx.title || '')}</b>, ${dstr(slotDate(nx), { weekday: 'long' })}` : ''}.</p>
-        <a class="btn ghost" style="margin-top:8px" href="#/history/${doneToday.id}">See how it went ›</a></div>`;
-    if (d && !doneToday) {
-      const rest = d !== td && P.weeks.some(w => w.days.some(x => x.date)) && !td;
-      const label = d === td ? 'Today' : rest ? 'Rest day · up next ' + (slotDate(d) ? dstr(slotDate(d), { weekday: 'long' }) : '') : 'Up next';
-      main += `<div class="card hero"><div class="eyebrow">${label}</div>
-        <div class="hero-title">${esc(d.title || 'Day ' + d.day)}</div>
-        <div class="hero-meta"><span>⏱ ~${estMins(d)} min</span><span>${(d.exercises || []).length} exercises</span><span>Week ${d.week}</span></div>
-        <ol class="plan">${planLines(d)}</ol>
-        <button class="btn primary xl block" data-act="startDay" data-slot="${d.slot}">${rest ? 'Start it early' : 'Start session'}</button>
-        ${shortOf(d) ? `<button class="btn ghost block" style="margin:0" data-act="startShort" data-slot="${d.slot}">Short on time? Essentials only · ~${estMins(shortOf(d))} min</button>` : ''}
-        <a class="btn ghost block" href="#/day/${d.slot}" style="margin:0">Preview every set</a></div>`;
-    } else if (!d) main += `<div class="card hero donecard"><div class="big">🏁</div><div class="hero-title" style="font-size:26px">Programme complete</div><p style="color:var(--mut)">Send Claude your log (More → Send to coach) for the next block.</p></div>`;
+    if (doneToday) sess = `<div class="card hero"><div class="eyebrow" style="color:var(--acc)">Session complete</div><div class="sess-t">${esc(td.title || '')} ✓</div>
+      <div class="sess-m">${nx && slotDate(nx) ? `Next: ${esc(nx.title || '')}, ${dstr(slotDate(nx), { weekday: 'long' })}` : 'Recover well.'}</div><a class="btn block" href="#/history/${doneToday.id}">See how it went</a></div>`;
+    else if (d) {
+      const rest = d !== td, sets = (d.exercises || []).reduce((a, x) => a + rxSets(x).length, 0), sh = shortOf(d);
+      sess = `<div class="card hero"><div class="eyebrow">${rest ? 'Rest day · next ' + (slotDate(d) ? dstr(slotDate(d), { weekday: 'long' }) : '') : "Today's session"}</div>
+        <div class="sess-t">${esc(d.title || 'Day ' + d.day)}</div>
+        <div class="sess-m">${(d.exercises || []).length} exercises · ${sets} sets · ~${estMins(d)} min</div>
+        <button class="btn primary xl block" style="margin:0" data-act="startDay" data-slot="${d.slot}">${rest ? 'Start it early' : 'Begin session'}</button>
+        <div class="row2">${sh ? `<button class="btn" data-act="startShort" data-slot="${d.slot}">Short · ${estMins(sh)} min</button>` : ''}<a class="btn" href="#/day/${d.slot}">Preview</a></div></div>`;
+    } else sess = `<div class="card hero"><div class="eyebrow">Programme</div><div class="sess-t">Block complete</div><div class="sess-m">Send Claude your log (More → Send to coach) for the next block.</div></div>`;
   }
+  // --- nutrition ---
+  const T = foodTargets(), dt = dayTot(t0), left = T.kcal ? Math.round(T.kcal - dt.kcal) : null, over = left != null && left < 0;
+  const rr = 58, C = 2 * Math.PI * rr, f = T.kcal ? Math.min(1, dt.kcal / T.kcal) : 0;
+  const mrow = (l, v, t, col) => `<div class="mrow"><div class="top"><span>${l}</span><b>${Math.round(v)}${t ? ` <small style="color:var(--mut);font-weight:400">/ ${t} g</small>` : ' g'}</b></div><div class="mbar"><i style="width:${t ? Math.min(100, v / t * 100) : 0}%;background:${col}"></i></div></div>`;
+  const nut = `<div class="card"><div class="eyebrow" style="margin-bottom:14px">Nutrition</div><div class="nut">
+      <a class="ring" href="#/food" style="color:inherit;text-decoration:none"><svg viewBox="0 0 132 132"><circle cx="66" cy="66" r="${rr}" fill="none" stroke="${TH.line}" stroke-width="7"/>${f > 0 ? `<circle cx="66" cy="66" r="${rr}" fill="none" stroke="${over ? TH.amber : TH.acc}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 66 66)"/>` : ''}</svg>
+        <div><b>${left == null ? kc(dt.kcal) : kc(Math.abs(left))}</b><small>${left == null ? 'kcal eaten' : over ? 'kcal over' : 'kcal left'}</small></div></a>
+      <div class="side">${T.kcal ? mrow('Protein', dt.p, T.p, TH.acc) + mrow('Carbs', dt.c, T.carbs, TH.blue) + mrow('Fat', dt.f, T.fat, TH.amber) : `<div class="sess-m" style="margin:0 0 10px">Set your targets to see calories left and protein to go.</div><button class="btn primary block" style="margin:0" data-act="foodTargets">Set targets</button>`}</div></div>
+    <div class="row2" style="margin-top:16px"><button class="btn" data-act="weigh">Log food</button><a class="btn" href="#/food">${dt.n ? dt.n + ' item' + (dt.n > 1 ? 's' : '') + ' today' : 'Food diary'}</a></div></div>`;
+  // --- 2×2 stats ---
   const planned = P ? progDays().filter(d => { const t = slotDate(d); return t != null && t >= w0 && t < addDays(w0, 7); }).length : 0;
-  const tot = Math.max(planned, wk.length) || 1, st = streak();
-  const food = (aiCfg() || S.food.length) ? (() => { const T = foodTargets(), x = dayTot(t0); return `<a class="stat" href="#/food"><b>${kc(x.kcal)}</b><span>${T.kcal ? 'of ' + kc(T.kcal) + ' kcal' : 'kcal today'}</span><i><u style="width:${T.kcal ? Math.min(100, x.kcal / T.kcal * 100) : 0}%"></u></i></a>`; })()
-    : `<a class="stat" href="#/food"><b>＋</b><span>Log food</span></a>`;
-  const stats = `<div class="stats"><a class="stat" href="#/history"><b>${planned ? `${Math.min(wk.length, tot)}<small>/${tot}</small>` : wk.length}</b><span>this week</span><i><u style="width:${Math.min(100, wk.length / tot * 100)}%"></u></i></a>
-    <a class="stat" href="#/progress"><b>${st}${st ? '🔥' : ''}</b><span>week streak</span></a>${food}</div>`;
-  const bwToday = S.body.find(b => startOfDay(b.t) === t0);
-  const bwCard = bwToday ? '' : `<div class="card" style="padding:14px 16px"><div class="quick"><input class="field" id="bwIn" inputmode="decimal" placeholder="Weigh in today (${S.units})"><button class="btn primary" data-act="bwAdd">Log</button></div></div>`;
+  const ad = adherence(), st = streak();
+  const tWeek = `<a class="gt" href="#/history"><div class="eyebrow">This week</div><div class="v">${wk.length}${planned ? ` <small>/ ${planned}</small>` : ''}</div><div class="s">${ad ? ad.pct + '% on plan' : 'sessions'}${st > 1 ? ' · ' + st + '-wk streak' : ''}</div>${planned ? `<div class="mbar"><i style="width:${Math.min(100, wk.length / planned * 100)}%"></i></div>` : ''}</a>`;
+  const DL = P && Array.isArray(P.daily) ? P.daily[0] : null;
+  const tRehab = DL ? (() => { const n = dailyCount(DL.id), t = DL.times || 1, ok = n >= t;
+    return `<button class="gt" ${ok || !DL.hold ? '' : `data-act="dailyRun" data-id="${esc(DL.id)}"`}><div class="eyebrow">Rehab</div><div class="v">${n} <small>/ ${t}</small></div><div class="s">${ok ? 'All rounds done' : `Tap to start round ${n + 1}`}</div><div class="mbar"><i style="width:${n / t * 100}%"></i></div></button>`; })() : '';
+  const wt = waterToday(), wg = waterGoal();
+  const tWater = `<button class="gt" data-act="waterSheet"><div class="eyebrow">Water</div><div class="v">${L(wt)} <small>/ ${L(wg)} L</small></div><div class="s">Tap to add</div><div class="mbar"><i style="width:${Math.min(100, wt / wg * 100)}%;background:var(--blue)"></i></div></button>`;
+  const bwToday = S.body.find(b => startOfDay(b.t) === t0), last = S.body.slice().sort((a, b) => a.t - b.t).pop();
+  const pts = S.body.filter(b => b.t > now - 21 * DAY).map(b => ({ x: b.t / DAY, y: b.w })), sl = pts.length >= 3 ? slope(pts) : null;
+  const tBw = `<button class="gt" data-act="bwSheet"><div class="eyebrow">Weight</div><div class="v">${last ? fmt(last.w) + ` <small>${S.units}</small>` : '–'}</div><div class="s">${bwToday ? (sl != null ? `${sl * 7 >= 0 ? '↑' : '↓'} ${fmt(Math.abs(Math.round(sl * 7 * 10) / 10))} ${S.units}/week` : 'Logged today') : 'Tap to weigh in'}</div></button>`;
+  const grid = `<div class="g2">${tWeek}${tRehab || tBw}${tWater}${tRehab ? tBw : ''}</div>`;
+  // --- strength trend: the lift that has improved most ---
+  let best = null;
+  for (const id of [...new Set(shown().flatMap(s => s.entries.map(e => e.exId)))]) {
+    const h = history(id).filter(x => x.date >= histFrom()), sr = series(h, 'top'); if (sr.length < 2) continue;
+    const g = sr[sr.length - 1].y - sr[0].y; if (g > 0 && (!best || g > best.g)) best = { id, g, sr };
+  }
+  const trend = best ? `<a class="card trendc" href="#/progress/${best.id}" style="display:block;color:inherit;text-decoration:none"><div class="eyebrow">Strength trend</div>${spark(best.sr.map(p => p.y), TH.acc)}<div class="sess-m" style="margin:0">${esc(exName(best.id))} <b style="color:var(--ink);font-weight:500">+${fmt(best.g)} ${S.units}</b> since ${dstr(best.sr[0].t, { day: 'numeric', month: 'short' })}</div></a>` : '';
   const cc = cloudCfg();
-  const backup = !cc && S.sessions.length >= 1
-    ? `<div class="banner"><div><b>Protect your log.</b> It only lives on this phone. Turn on automatic backup once.</div><button class="btn sm primary" data-act="cloudSetup">Set up</button></div>`
-    : cc && cc.err ? `<div class="banner"><div><b>Backup problem.</b> ${esc(cc.err)}</div><button class="btn sm primary" data-act="cloudSetup">Fix</button></div>` : '';
+  const backup = !cc && S.sessions.length >= 1 ? `<div class="missbar"><span><b style="color:var(--ink)">Back up your log.</b> It only lives on this phone.</span><button class="btn sm primary" data-act="cloudSetup">Set up</button></div>`
+    : cc && cc.err ? `<div class="missbar"><span><b style="color:var(--ink)">Backup problem.</b> ${esc(cc.err)}</span><button class="btn sm primary" data-act="cloudSetup">Fix</button></div>` : '';
   const miss = P ? progDays().filter(d => { const t = slotDate(d); return t != null && t < t0 && t >= t0 - 3 * DAY && missed(d); }).pop() : null;
   const missBar = miss ? `<div class="missbar"><span>Missed <b style="color:var(--ink)">${esc(miss.title || '')}</b> on ${dstr(slotDate(miss), { weekday: 'long' })}?</span><button class="btn sm" data-act="skipDay" data-slot="${miss.slot}">Write it off</button></div>` : '';
-  const greet = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
-  return `<div class="hello">${dstr(now, { weekday: 'long', day: 'numeric', month: 'long' })}</div><h1>${greet}</h1>${installHint()}${backup}
-    <div class="week">${strip}</div>
-    ${missBar}${main}${dailyCard()}${stats}${progCard()}${bwCard}
-    <div class="links"><button data-act="startEmpty">+ Free workout</button><a href="#/programme">Full programme</a></div>`;
+  return `<div class="hello">${dstr(now, { weekday: 'long', day: 'numeric', month: 'long' })}</div><div class="home-h">${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}</div>
+    ${installHint()}${missBar}${sess}${nut}${grid}${trend}${backup}
+    <div class="links"><button data-act="startEmpty">Free workout</button><a href="#/programme">Full programme</a></div>`;
 }
 /* compact one-line plan: name + the number that matters today */
 function planLines(d) {
@@ -1597,7 +1575,7 @@ function calendar() {
 }
 function adherence() {
   if (!P) return null;
-  const t0 = startOfDay(Date.now()), due = progDays().filter(d => { const t = slotDate(d); return t != null && t <= t0; });
+  const t0 = startOfDay(Date.now()), due = progDays().filter(d => { const t = slotDate(d); return t != null && (t < t0 || (t === t0 && doneSess(d.slot))); });
   if (!due.length) return null;
   const done = due.filter(d => doneSess(d.slot)).length;
   return { done, due: due.length, pct: Math.round(done / due.length * 100) };
@@ -1759,7 +1737,6 @@ function viewMore() {
       <button class="btn block" data-act="checkProg">Check for programme updates</button></div>
     <div class="sec-head"><h2>Settings</h2></div>
     <div class="card">
-      <div class="set-line" style="display:block"><span>Look</span><div class="swatches">${Object.entries(THEMES).map(([k, t]) => `<button data-act="theme" data-k="${k}" class="${TH === t ? 'on' : ''}" style="background:${t.bg};color:${t.ink};box-shadow:inset 0 0 0 1px ${t.line}"><i style="background:${t.acc}"></i>${t.name}</button>`).join('')}</div></div>
       <div class="set-line"><span>Units</span><div class="seg" style="width:130px"><button class="${S.units === 'kg' ? 'on' : ''}" data-act="units" data-u="kg">kg</button><button class="${S.units === 'lb' ? 'on' : ''}" data-act="units" data-u="lb">lb</button></div></div>
       <div class="set-line"><span>Round % loads to</span><select class="field" data-ch="round">${[1, 1.25, 2.5, 5].map(v => `<option value="${v}"${v === S.round ? ' selected' : ''}>${v} ${S.units}</option>`).join('')}</select></div>
       <div class="set-line"><span>Default rest</span><select class="field" data-ch="rest">${[30, 45, 60, 90, 120, 150, 180, 240, 300].map(v => `<option value="${v}"${v === S.rest ? ' selected' : ''}>${clock(v * 1000)}</option>`).join('')}</select></div>
@@ -1979,7 +1956,6 @@ const acts = {
   pWeek: t => { progWeek = +t.dataset.w; render(); },
   startDay: t => beginDay(t.dataset.slot),
   notifyOn: () => notifyOn(),
-  theme: t => { applyTheme(t.dataset.k); render(); },
   startShort: t => beginDay(t.dataset.slot, true),
   skipDay: t => { const k = P.id + '|' + t.dataset.slot; if (S.skipped[k]) delete S.skipped[k]; else S.skipped[k] = Date.now(); save(); render(); },
   rv: t => { readyVals[t.dataset.k] = +t.dataset.v; t.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === t)); },
@@ -2456,11 +2432,13 @@ function viewFood() {
   const hero = `<div class="card food-hero">${kcalRing(d.kcal, T.kcal)}
       <div class="fh-side"><div class="fh-line"><span>Eaten</span><b>${kc(d.kcal)}</b></div><div class="fh-line"><span>Target</span><b>${T.kcal ? kc(T.kcal) : '–'}</b></div>
       ${macroBar('Protein', d.p, T.p, TH.acc)}${macroBar('Carbs', d.c, T.carbs, TH.blue)}${macroBar('Fat', d.f, T.fat, TH.amber)}</div></div>`;
+  const wt = waterToday(t0), wg = waterGoal();
+  const waterCard = `<div class="card" style="display:flex;align-items:center;gap:14px"><div style="flex:1"><div class="eyebrow">Water</div><div style="font-size:22px;font-weight:300;margin-top:4px">${L(wt)} <small style="font-size:13px;color:var(--mut)">of ${L(wg)} L</small></div><div class="mbar"><i style="width:${Math.min(100, wt / wg * 100)}%;background:var(--blue)"></i></div></div>${isToday ? '<button class="btn" style="min-width:88px" data-act="water" data-ml="250">+250 ml</button>' : ''}</div>`;
   const groups = MEALS.map(m => { const g = items.filter(f => f.meal === m); if (!g.length) return ''; const k = g.reduce((a, f) => a + (f.status && f.status !== 'ok' ? 0 : fTot(f).kcal), 0);
     return `<div class="sec-head"><h2>${m}</h2><small>${kc(k)} kcal</small></div><div class="card flist">${g.map(foodRow).join('')}</div>`; }).join('');
   return `<div class="ex-top" style="align-items:center"><h1 style="flex:1">Food</h1>
       <div class="daynav"><button class="icon" data-act="foodDay" data-d="-1" aria-label="Previous day">‹</button><span>${dayLbl}</span><button class="icon" data-act="foodDay" data-d="1" aria-label="Next day" ${isToday ? 'disabled' : ''}>›</button></div></div>
-    ${setup}${tgt}${hero}
+    ${setup}${tgt}${hero}${waterCard}
     ${snapButtons()}
     ${aiCfg() ? `    <div class="quick" style="margin:0 0 12px"><input class="field" id="foodTxt" placeholder="Or describe it: 2 eggs on toast, latte" enterkeyhint="done"><button class="btn" data-act="foodText">Add</button></div>` : ''}
     ${rec.length ? `<div class="chips">${rec.map(f => `<button data-act="foodAgain" data-id="${f.id}">${esc(f.name.length > 22 ? f.name.slice(0, 21) + '…' : f.name)} · ${kc(fTot(f).kcal)}</button>`).join('')}</div>` : ''}
@@ -2661,6 +2639,24 @@ function timerNext(early) {
 }
 function stopTimer() { if (TM) { clearInterval(TM.iv); TM = null; if (!S.active) wake(false); } }
 
+/* ---------- water ---------- */
+function waterToday(t0) { return ((S.water || {})[iso((t0 || startOfDay(Date.now())) + 12 * 3600e3)]) || 0; }
+function waterGoal() { if (S.waterGoal) return S.waterGoal; const k = bwAvg(Date.now()), kg = k ? k * (S.units === 'lb' ? 0.4536 : 1) : null; return kg ? Math.round(kg * 35 / 250) * 250 : 2500; }
+function addWater(ml) {
+  S.water = S.water || {}; const k = iso(startOfDay(Date.now()) + 12 * 3600e3);
+  S.water[k] = Math.max(0, (S.water[k] || 0) + ml);
+  const keep = Object.keys(S.water).sort().slice(-120); for (const d in S.water) if (!keep.includes(d)) delete S.water[d];
+  save();
+}
+const L = ml => String(+(ml / 1000).toFixed(2));
+function waterSheet() {
+  const w = waterToday(), g = waterGoal();
+  sheet(`<div class="eyebrow">Water today</div><div style="font-size:40px;font-weight:300;margin:6px 0 2px">${L(w)} <small style="font-size:16px;color:var(--mut)">of ${L(g)} L</small></div>
+    <div class="mbar" style="height:6px"><i style="width:${Math.min(100, w / g * 100)}%"></i></div>
+    <div class="wbtns"><button class="btn" data-act="water" data-ml="250">+250 ml<br></button><button class="btn" data-act="water" data-ml="500">+500 ml</button><button class="btn" data-act="water" data-ml="750">+750 ml</button></div>
+    <div class="row2" style="margin-top:0"><button class="btn" data-act="water" data-ml="-250">Undo 250 ml</button><button class="btn" data-act="waterGoal">Goal: ${L(g)} L</button></div>
+    <p class="empty" style="font-size:13px;margin-top:12px">Goal is about 35 ml per kg of bodyweight. Add ~500 ml on training days.</p>`);
+}
 /* ---------- daily rehab (things done several times a day, not in the gym) ---------- */
 const dkey = () => iso(startOfDay(Date.now()) + 12 * 3600e3);
 function dailyCount(id) { return ((S.daily || {})[dkey()] || {})[id] || 0; }
@@ -2685,6 +2681,11 @@ Object.assign(acts, {
   tmStop: () => timerNext(true),
   tmSkip: () => timerNext(false),
   tmCancel: () => { stopTimer(); closeSheet(); },
+  water: t => { addWater(+t.dataset.ml); if (!$('#sheet').hidden && $('.wbtns')) waterSheet(); else toast(`+${t.dataset.ml} ml · ${L(waterToday())} of ${L(waterGoal())} L`); render(); },
+  waterSheet: () => waterSheet(),
+  waterGoal: () => { const v = parseFloat(prompt('Daily water goal in litres', (waterGoal() / 1000).toString())); if (v > 0 && v < 10) { S.waterGoal = Math.round(v * 1000); save(); } waterSheet(); render(); },
+  bwSheet: () => { sheet(`<div class="eyebrow">Bodyweight</div><div class="quick" style="margin-top:12px"><input class="field" id="bwIn" inputmode="decimal" placeholder="Today's weight (${S.units})" autofocus><button class="btn primary" data-act="bwSave">Save</button></div><p class="empty" style="font-size:13px">Weigh first thing in the morning, after the toilet, before food. The trend uses a 7-day average.</p>`); setTimeout(() => { const i = $('#bwIn'); if (i) i.focus(); }, 50); },
+  bwSave: () => { acts.bwAdd(); if (S.body.some(b => startOfDay(b.t) === startOfDay(Date.now()))) closeSheet(); },
   dailyTap: t => { const k = +t.dataset.k, n = dailyCount(t.dataset.id); setDaily(t.dataset.id, k < n ? k : k + 1); render(); },
   dailyRun: t => {
     const x = P.daily.find(d => d.id === t.dataset.id), steps = [{ kind: 'ready', secs: 5, label: 'tiptoes, then lower to level' }];
