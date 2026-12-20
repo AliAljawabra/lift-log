@@ -1,7 +1,7 @@
 // Offline-first: the app opens instantly from the copy saved on the phone,
 // whatever the signal. A new version downloads in the background and
 // switches in on the next open.
-const CACHE = 'liftlog-v16';
+const CACHE = 'liftlog-v17';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -23,4 +23,9 @@ self.addEventListener('fetch', e => {
     if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
     try { return await net; } catch (err) { return Response.error(); }
   })());
+});
+// tapping a timer notification brings the app back
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => cs.length ? cs[0].focus() : self.clients.openWindow('./')));
 });
