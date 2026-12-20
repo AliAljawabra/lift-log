@@ -353,7 +353,11 @@ ol.steps{padding-left:var(--s5);line-height:1.6;margin:var(--s2) 0}
 .kcal.over b{color:var(--amber)}
 .kbar{height:4px;border-radius:2px;background:var(--line);overflow:hidden;margin:0 0 var(--s4)}.kbar i{display:block;height:100%;background:var(--acc)}
 .macros{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s4)}
-.macros div{font-size:var(--t14);color:var(--mut)}
+.macros div,.macros button{font-size:var(--t14);color:var(--mut)}
+.macros button,button.mac{all:unset;display:block;cursor:pointer;min-height:44px;box-sizing:border-box;width:100%}
+.macros button:focus-visible,button.mac:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:4px}
+.mx-sum{display:flex;gap:var(--s4);margin:var(--s2) 0 var(--s4);font-size:var(--t14);color:var(--mut)}.mx-sum b{display:block;font-size:var(--t20);color:var(--ink);font-weight:600}
+.mx-row{display:grid;grid-template-columns:1fr auto;gap:2px var(--s3);padding:var(--s3) 0;border-top:1px solid var(--line)}.mx-row b{font-weight:600}.mx-row small{color:var(--mut);font-size:var(--t12)}.mx-row .v{text-align:right;font-variant-numeric:tabular-nums}.mx-row .mac-bar{grid-column:1/-1;margin-top:0}
 .macros b{display:block;font:600 var(--t16) var(--sans);color:var(--ink)}
 .macros small{font-size:var(--t12);color:var(--dim)}
 .stat-list{list-style:none;margin:0;padding:0}
@@ -480,7 +484,7 @@ body.logging #view{padding-bottom:calc(230px + env(safe-area-inset-bottom))}
    - The programme is published encrypted (p/programme.enc) to this phone's
      public key; the private key is wrapped with the passcode. See tools/GYM.md.
    ===================================================================== */
-const VERSION = '2.22';
+const VERSION = '2.23';
 const KEY = 'liftlog.v2', KEYK = 'liftlog.key', PROGK = 'liftlog.prog';
 const DAY = 864e5;
 const CATS = ['Legs','Chest','Back','Shoulders','Arms','Core','Olympic','Conditioning','Other'];
@@ -1057,7 +1061,7 @@ function viewToday() {
   }
   // --- food: calories left, then three macros ---
   const T = foodTargets(), dt = dayTot(t0), left = T.kcal ? Math.round(T.kcal - dt.kcal) : null, over = left != null && left < 0;
-  const mac = (l, v, t) => `<div><b>${Math.round(v)}<small> / ${t} g</small></b>${l}</div>`;
+  const mac = (l, v, t) => `<button data-act="macroSheet" data-m="${{ Protein: 'p', Carbs: 'c', Fat: 'f' }[l]}" data-t="${t0}" aria-label="${l}: see where it comes from"><b>${Math.round(v)}<small> / ${t} g</small></b>${l} ›</button>`;
   const food = `<section class="blk"><div class="blk-h"><h2>Food</h2><button data-act="weigh">Log food</button></div>
     ${T.kcal ? `<a class="kcal${over ? ' over' : ''}" href="#/food" style="color:inherit;text-decoration:none"><b>${kc(Math.abs(left))}</b><span>${over ? 'kcal over' : 'kcal left of ' + kc(T.kcal)}</span></a>
       <div class="kbar"><i style="width:${Math.min(100, dt.kcal / T.kcal * 100)}%"></i></div>
@@ -2448,9 +2452,9 @@ function recents() {
 }
 
 /* ---------- views ---------- */
-function macroBar(l, v, t, col) {
-  const pct = t ? Math.min(100, v / t * 100) : 0;
-  return `<div class="mac"><div class="mac-top"><span>${l}</span><b>${Math.round(v)}<small>${t ? ' / ' + t : ''} g</small></b></div><div class="mac-bar"><i style="width:${pct}%;background:${col}"></i></div></div>`;
+function macroBar(l, v, t, col, t0) {
+  const pct = t ? Math.min(100, v / t * 100) : 0, k = { Protein: 'p', Carbs: 'c', Fat: 'f' }[l];
+  return `<button class="mac" data-act="macroSheet" data-m="${k}" data-t="${t0 || ''}" aria-label="${l}: see where it comes from"><div class="mac-top"><span>${l}</span><b>${Math.round(v)}<small>${t ? ' / ' + t : ''} g</small></b></div><div class="mac-bar"><i style="width:${pct}%;background:${col}"></i></div></button>`;
 }
 function kcalRing(v, t) {
   const r = 52, c = 2 * Math.PI * r, f = t ? Math.min(1, v / t) : 0, over = t && v > t;
@@ -2482,7 +2486,7 @@ function viewFood() {
   const tgt = !T.kcal ? `<div class="banner"><div><b>Set your targets.</b> A few details and your calories and protein are worked out from your own weight.</div><button class="btn sm primary" data-act="foodTargets">Set</button></div>` : '';
   const hero = `<div class="card food-hero">${kcalRing(d.kcal, T.kcal)}
       <div class="fh-side"><div class="fh-line"><span>Eaten</span><b>${kc(d.kcal)}</b></div><div class="fh-line"><span>Target</span><b>${T.kcal ? kc(T.kcal) : '–'}</b></div>
-      ${macroBar('Protein', d.p, T.p, TH.ink)}${macroBar('Carbs', d.c, T.carbs, TH.ink)}${macroBar('Fat', d.f, T.fat, TH.ink)}</div></div>`;
+      ${macroBar('Protein', d.p, T.p, TH.ink, t0)}${macroBar('Carbs', d.c, T.carbs, TH.ink, t0)}${macroBar('Fat', d.f, T.fat, TH.ink, t0)}</div></div>`;
   const wt = waterToday(t0), wg = waterGoal();
   const waterCard = `<div class="card" style="display:flex;align-items:center;gap:14px"><div style="flex:1"><div class="eyebrow">Water</div><div style="font-size:20px;font-weight:300;margin-top:4px">${L(wt)} <small style="font-size:14px;color:var(--mut)">of ${L(wg)} L</small></div><div class="mbar"><i style="width:${Math.min(100, wt / wg * 100)}%;background:var(--blue)"></i></div></div>${isToday ? '<button class="btn" style="min-width:88px" data-act="water" data-ml="250">+250 ml</button>' : ''}</div>`;
   const groups = MEALS.map(m => { const g = items.filter(f => f.meal === m); if (!g.length) return ''; const k = g.reduce((a, f) => a + (f.status && f.status !== 'ok' ? 0 : fTot(f).kcal), 0);
@@ -2588,6 +2592,19 @@ Object.assign(acts, {
     bcPending = null; save(); closeSheet(); toast(`${b.name}: ${kc(b.k * g / 100)} kcal logged`); if (route().v !== 'food') location.hash = '#/food'; else render();
   },
   aiOff: () => { if (!confirm('Remove your key from this phone?')) return; localStorage.removeItem(AIK); foodClient = null; closeSheet(); cloudSoon(); render(); },
+  macroSheet: t => {
+    const k = t.dataset.m, t0 = +t.dataset.t || startOfDay(Date.now()), name = { p: 'Protein', c: 'Carbs', f: 'Fat' }[k], T = foodTargets(), goal = { p: T.p, c: T.carbs, f: T.fat }[k];
+    const per = { p: 4, c: 4, f: 9 }, d = dayTot(t0), kc0 = d.p * 4 + d.c * 4 + d.f * 9;
+    const rows = dayFood(t0).filter(f => !f.status || f.status === 'ok').map(f => ({ f, x: fTot(f) })).filter(r => r.x[k] >= 0.5).sort((a, b) => b.x[k] - a.x[k]);
+    const tot = d[k], pc = v => tot ? Math.round(v / tot * 100) : 0;
+    const split = ['p', 'c', 'f'].map(m => `<div><b>${kc0 ? Math.round(d[m] * per[m] / kc0 * 100) : 0}%</b>${{ p: 'Protein', c: 'Carbs', f: 'Fat' }[m]}</div>`).join('');
+    sheet(`<h3>${name}: ${Math.round(tot)}${goal ? ' of ' + goal : ''} g</h3>
+      <p class="empty" style="margin:-6px 0 0">${goal ? (tot >= goal ? 'Target hit.' : Math.round(goal - tot) + ' g to go.') : ''} Share of today's calories:</p>
+      <div class="mx-sum">${split}</div>
+      ${rows.length ? rows.map(r => `<div class="mx-row"><span><b>${esc(r.f.name)}</b><br><small>${esc(r.f.meal || '')}</small></span><span class="v"><b>${Math.round(r.x[k])} g</b><br><small>${pc(r.x[k])}%</small></span><div class="mac-bar"><i style="width:${pc(r.x[k])}%"></i></div></div>`).join('')
+        : `<p class="empty">Nothing with ${name.toLowerCase()} logged ${t0 === startOfDay(Date.now()) ? 'today' : 'that day'}.</p>`}
+      <button class="btn block" style="margin-top:var(--s4)" data-act="closeSheet">Done</button>`);
+  },
   foodDay: t => { const n = (foodDay || startOfDay(Date.now())) + (+t.dataset.d) * DAY; foodDay = Math.min(startOfDay(Date.now()), startOfDay(n + DAY / 2)); render(); },
   foodText: () => { const i = $('#foodTxt'); addText(i.value); i.value = ''; },
   foodQuick: quickSheet,
