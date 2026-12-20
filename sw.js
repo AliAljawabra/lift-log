@@ -1,7 +1,7 @@
 // Offline-first: the app opens instantly from the copy saved on the phone,
 // whatever the signal. A new version downloads in the background and
 // switches in on the next open.
-const CACHE = 'liftlog-v22';
+const CACHE = 'liftlog-v23';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-512.png', './fonts/ibm-plex-sans-latin-400-normal.woff2', './fonts/ibm-plex-sans-latin-600-normal.woff2', './fonts/ibm-plex-mono-latin-500-normal.woff2'];
 
 self.addEventListener('install', e => {
