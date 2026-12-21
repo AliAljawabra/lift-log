@@ -321,6 +321,7 @@ ol.steps{padding-left:var(--s5);line-height:1.6;margin:var(--s2) 0}
 .snap-row{display:flex;gap:var(--s2);margin:0 0 var(--s3)}
 .snap-row .snap{flex:2;min-height:56px}.snap-row .snap2{flex:1;min-height:56px;font-size:var(--t14)}
 .wlist{max-height:46vh;overflow-y:auto;margin:var(--s3) 0 0;-webkit-overflow-scrolling:touch}
+.wrow2{display:flex;align-items:center;gap:var(--s3);border-top:1px solid var(--line)}.wrow2 .wrow{flex:1;min-width:0;border-top:0}.wrow2 .btn{flex:none}
 .wrow{display:flex;flex-direction:column;padding:var(--s3) 0;border-top:1px solid var(--line);text-decoration:none;color:var(--ink);font-size:var(--t16)}.wrow small{color:var(--mut);font-size:var(--t14);margin-top:2px}
 .grams{display:flex;align-items:baseline;gap:var(--s2);margin:var(--s4) 0 var(--s3)}.grams input{font-size:var(--t40);text-align:center;padding:var(--s2)}.grams span{font-size:var(--t20);color:var(--mut)}
 .flist{padding:var(--s1) var(--s4)}
@@ -484,7 +485,7 @@ body.logging #view{padding-bottom:calc(230px + env(safe-area-inset-bottom))}
    - The programme is published encrypted (p/programme.enc) to this phone's
      public key; the private key is wrapped with the passcode. See tools/GYM.md.
    ===================================================================== */
-const VERSION = '2.23';
+const VERSION = '2.24';
 const KEY = 'liftlog.v2', KEYK = 'liftlog.key', PROGK = 'liftlog.prog';
 const DAY = 864e5;
 const CATS = ['Legs','Chest','Back','Shoulders','Arms','Core','Olympic','Conditioning','Other'];
@@ -2281,14 +2282,18 @@ const parseJSON = t => { try { return JSON.parse(t); } catch (e) { const m = Str
 /* Google has two key styles (AIza… and the newer AQ.…), and not every endpoint takes them the same way:
    try the usual header first, then the ?key= form, then as a bearer token, and remember what worked */
 const GEM_AUTH = ['header', 'query', 'bearer'];
-async function gemFetch(key, path, body, auth) {
+async function gemFetch(key, path, body, auth, ms) {
   const modes = auth ? [auth] : GEM_AUTH;
   let last;
   for (const mode of modes) {
     const h = body ? { 'Content-Type': 'application/json' } : {};
     if (mode === 'header') h['x-goog-api-key'] = key; else if (mode === 'bearer') h.Authorization = 'Bearer ' + key;
     const url = GEM + path + (mode === 'query' ? (path.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(key) : '');
-    const r = await fetch(url, body ? { method: 'POST', headers: h, body: JSON.stringify(body) } : { headers: h });
+    const ac = ms ? new AbortController() : null, tm = ac && setTimeout(() => ac.abort(), ms);
+    let r;
+    try { r = await fetch(url, Object.assign(body ? { method: 'POST', headers: h, body: JSON.stringify(body) } : { headers: h }, ac ? { signal: ac.signal } : {})); }
+    catch (e) { if (ac && ac.signal.aborted) throw Object.assign(new Error('That model was slow, trying another.'), { status: 504, gem: true }); throw e; }
+    finally { clearTimeout(tm); }
     const j = await r.json().catch(() => ({}));
     if (r.ok) { j._auth = mode; return j; }
     const m = (j.error && j.error.message) || 'http ' + r.status, authErr = r.status === 401 || /API key not valid|API_KEY_INVALID|OAuth|access token|ACCESS_TOKEN|credential/i.test(m);
@@ -2311,12 +2316,14 @@ async function analyseGemini(key, models, img, text, auth) {
   if (img) parts.push({ inlineData: { mimeType: 'image/jpeg', data: img.replace(/^data:image\/jpeg;base64,/, '') } });
   parts.push({ text: (img ? (text ? `Log this. Extra detail from me: ${text}` : 'Log this.') : `Log this: ${text}`) + '\n' + FOOD_JSON_HINT });
   const schema = JSON.parse(JSON.stringify(FOOD_SCHEMA, (k, v) => k === 'additionalProperties' ? undefined : v));
+  // Flash models "think" before answering by default, which is most of the wait. Food estimates don't need it.
+  const quick = m => /gemini-2\.5/.test(m) ? { thinkingConfig: { thinkingBudget: 0 } } : { thinkingConfig: { thinkingLevel: 'low' } };
   let last;
   for (const m of models) {
-    for (const withSchema of [true, false]) {
+    for (const [withSchema, fast] of [[true, true], [true, false], [false, false]]) {
       try {
         const j = await gemFetch(key, `/models/${m}:generateContent`, { systemInstruction: { parts: [{ text: FOOD_SYS }] }, contents: [{ role: 'user', parts }],
-          generationConfig: Object.assign({ responseMimeType: 'application/json' }, withSchema ? { responseJsonSchema: schema } : {}) }, auth);
+          generationConfig: Object.assign({ responseMimeType: 'application/json' }, withSchema ? { responseJsonSchema: schema } : {}, fast ? quick(m) : {}) }, auth, 30000);
         if (j.promptFeedback && j.promptFeedback.blockReason) throw new Error("Google wouldn't read that one. Add it by typing instead.");
         const cand = (j.candidates || [])[0];
         if (!cand || !cand.content) throw new Error(cand && cand.finishReason === 'SAFETY' ? "Google wouldn't read that one. Add it by typing instead." : 'No answer came back. Try again.');
@@ -2324,7 +2331,7 @@ async function analyseGemini(key, models, img, text, auth) {
       } catch (e) {
         last = e;
         if (e.status === 401 || e.status === 403 || !e.gem) throw e;
-        if (e.status === 400 && withSchema) continue; // older model without schema support: ask in words instead
+        if (e.status === 400 && (withSchema || fast)) continue; // a model without that option: try again without it
         break; // 404 / 429 / 5xx: try the next model
       }
     }
@@ -2340,7 +2347,7 @@ async function analyseFood(img, text) {
   const msg = await client.beta.messages.create({
     model: FOOD_MODEL, max_tokens: 8000,
     betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
-    output_config: { effort: 'medium', format: { type: 'json_schema', schema: FOOD_SCHEMA } },
+    output_config: { effort: 'low', format: { type: 'json_schema', schema: FOOD_SCHEMA } },
     system: FOOD_SYS, messages: [{ role: 'user', content }]
   });
   if (msg.stop_reason === 'refusal') throw new Error("Claude wouldn't read that one. Add it by typing instead.");
@@ -2426,7 +2433,7 @@ async function addPhoto(file) {
   if (!aiCfg()) { aiSetup(); return; }
   let im; try { im = await loadImg(file); } catch (e) { toast(e.message); return; }
   const id = uid(), t = foodTime();
-  const big2 = shrink(im, 1280, 0.85);
+  const big2 = shrink(im, 896, 0.78); // big enough to read a plate, small enough to send fast
   setThumb(id, square(im, 120));
   try { await kv('put', 'img:' + id, big2); } catch (e) { toast('Phone storage is full.'); return; }
   S.food.push({ id, t, meal: mealFor(t), name: 'Reading your photo…', items: [], mult: 1, src: 'photo', hasImg: true, status: 'busy' });
@@ -2479,6 +2486,7 @@ function snapButtons() {
     <label class="btn snap2"><input type="file" accept="image/*" capture="environment" data-food="photo" hidden>Photo</label></div>`;
 }
 function viewFood() {
+  if (!FOODDB) setTimeout(() => foodDB().catch(() => {}), 300);
   const t0 = foodDay || startOfDay(Date.now()), isToday = t0 === startOfDay(Date.now());
   const T = foodTargets(), d = dayTot(t0), items = dayFood(t0), rec = recents();
   const dayLbl = isToday ? 'Today' : t0 === startOfDay(Date.now()) - DAY ? 'Yesterday' : dstr(t0, { weekday: 'long', day: 'numeric', month: 'short' });
@@ -2810,7 +2818,8 @@ function searchFoods(q) {
 function weighList() {
   const r = searchFoods(weighQ);
   if (!r.length) return `<p class="empty">${weighQ ? 'Nothing found. Try one word, like "rice", or search supermarket products below.' : 'Search for what you are about to eat.'}</p>`;
-  return r.map((x, i) => `<a class="wrow" href="#" data-act="weighPick" data-i="${i}"><span>${esc(x.name)}</span><small>${x.src === 'mine' ? 'My food · ' : x.src === 'recent' ? 'Recent · ' : ''}${kc(x.k)} kcal · ${fmt1(x.p)}P per 100 g</small></a>`).join('');
+  return r.map((x, i) => { const g0 = x.src !== 'db' ? lastGrams(x.name) : null;
+    return `<div class="wrow2"><a class="wrow" href="#" data-act="weighPick" data-i="${i}"><span>${esc(x.name)}</span><small>${x.src === 'mine' ? 'My food · ' : x.src === 'recent' ? 'Recent · ' : ''}${kc(x.k)} kcal · ${fmt1(x.p)}P per 100 g</small></a>${g0 ? `<button class="btn sm" data-act="weighSame" data-i="${i}" aria-label="Add ${fmt(g0)} g of ${esc(x.name)}">+ ${fmt(g0)} g</button>` : ''}</div>`; }).join('');
 }
 async function weighSheet(keep) {
   if (!keep) weighQ = '';
@@ -2868,10 +2877,11 @@ Object.assign(acts, {
   weighBack: () => weighSheet(true),
   weighPick: t => { const x = searchFoods(weighQ)[+t.dataset.i]; if (x) gramsSheet(x); },
   weighPickOff: t => { const x = offRes[+t.dataset.i]; if (x) gramsSheet(x); },
+  weighSame: t => { const x = searchFoods(weighQ)[+t.dataset.i], g = x && lastGrams(x.name); if (!g) return; logWeighed(x, g); render(); weighSheet(); },
   weighQuickG: t => { $('#wg').value = t.dataset.g; inputs.wg($('#wg')); },
   weighAdd: () => {
     const g = num($('#wg').value); if (!g || g <= 0) { toast('Type the grams from your scale.'); return; }
-    logWeighed(weighSel, g, $('#wmeal').value); render(); weighSheet(true);
+    logWeighed(weighSel, g, $('#wmeal').value); render(); weighSheet();
   },
   offSearch,
   myFoodNew: myFoodSheet,
