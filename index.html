@@ -26,6 +26,10 @@
    Motion 150ms, only for state changes. */
 @font-face{font-family:Plex;src:url(fonts/ibm-plex-sans-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
 @font-face{font-family:Plex;src:url(fonts/ibm-plex-sans-latin-600-normal.woff2) format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:Barlow;src:url(fonts/barlow-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Barlow;src:url(fonts/barlow-latin-600-normal.woff2) format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:BarlowC;src:url(fonts/barlow-condensed-latin-600-normal.woff2) format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:BarlowC;src:url(fonts/barlow-condensed-latin-700-normal.woff2) format('woff2');font-weight:700;font-display:swap}
 @font-face{font-family:PlexMono;src:url(fonts/ibm-plex-mono-latin-500-normal.woff2) format('woff2');font-weight:500;font-display:swap}
 :root{
   --bg:#0f0f0e; --card:#171716; --card2:#21211f; --line:#2c2c29;
@@ -450,6 +454,65 @@ body.logging #view{padding-bottom:calc(230px + env(safe-area-inset-bottom))}
 .tiles .tile:first-child,.stats .stat:first-child{border-left:0;padding-left:0}
 .start-btn{flex-direction:column;gap:0;line-height:1.25}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== Look: scoreboard. True black, solid panels instead of outlines, condensed numerals, one volt accent. ===== */
+:root{
+  --bg:#0a0a0a; --card:#151515; --card2:#202020; --line:#262626;
+  --ink:#f4f4f0; --mut:#a3a39d; --dim:#7d7d77;
+  --acc:#d4f53c; --acc-ink:#0a0a0a; --red:#ff6a5c; --amber:#ffb340; --blue:#8fb8ff;
+  --sans:Barlow,-apple-system,"Helvetica Neue",Arial,sans-serif; --disp:BarlowC,Barlow,"Arial Narrow",sans-serif;
+  --r:14px;
+}
+html,body{font-size:var(--t16)}
+h1,.sess-t,.hero-title{font:700 40px/1 var(--disp);text-transform:uppercase;letter-spacing:.005em;margin:var(--s1) 0 var(--s3)}
+h3{font:700 var(--t20)/1.2 var(--disp);text-transform:uppercase;letter-spacing:.02em}
+.ex-name,.wk-name{font:700 26px/1.05 var(--disp);text-transform:uppercase;letter-spacing:.01em}
+.blk-h h2,.sec-head h2,.cat,.month,.eyebrow,.k,.sess-k,.grid.head{font:600 var(--t12)/1.4 var(--sans);text-transform:uppercase;letter-spacing:.1em;color:var(--mut)}
+.sess-k{color:var(--acc)}
+.blk-h h2{color:var(--ink)}
+/* numbers read like a scoreboard */
+.kcal b,.stat-row b,.tile b,.trend .val,.macros b,.holdclock,#restT,.wk-meta,.food-hero b,.rm b,.week div b,.cal .d{font-family:var(--disp);font-weight:700;letter-spacing:.01em}
+.kcal b{font-size:64px;line-height:.9}
+.macros b{font-size:var(--t28);line-height:1}
+.macros b small{font:600 var(--t14) var(--sans);color:var(--dim)}
+.grid.row input{height:52px;font:700 26px/1 var(--disp);background:var(--card2);border-radius:10px}
+.grid.row .n{font:700 var(--t20)/1 var(--disp)}
+.chk{height:52px;border:0;background:var(--card2);border-radius:10px;font-size:var(--t20)}
+.grid.row.done{background:none}
+.grid.row.done input{background:none;color:var(--acc)}
+/* panels, not outlines */
+.card,.tile,.trend,.rm div,.banner,.seg,.plates span,.cal-head button,.diff button,.scale button,.feel button,.dots button,.chips button{border-color:transparent}
+.card,.tile,.trend,.rm div{background:var(--card)}
+section.ex:not(.mini){background:var(--card);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 55%,transparent)}
+.banner{background:var(--card);box-shadow:inset 3px 0 0 var(--acc)}
+.btn{border:0;background:var(--card2);border-radius:var(--r)}
+.btn:active{background:var(--line)}
+.btn.ghost{background:none}
+.btn.danger{background:var(--redbg)}
+.btn.primary{font:700 var(--t20)/1 var(--disp);text-transform:uppercase;letter-spacing:.04em}
+.start-btn,.btn.primary.xl{min-height:64px;font-size:24px}
+.scale button,.feel button,.diff button,.chips button,.dots button,.cal-head button{background:var(--card2)}
+.pill,.grp{border-radius:6px}
+.grp{font:700 var(--t14)/1.4 var(--disp);background:var(--acc);color:var(--acc-ink);border:0;padding:0 6px}
+/* Today: the session leads, the other choices sit underneath as chips */
+.today-s{border-bottom:0;padding-bottom:var(--s2)}
+.textlinks{flex-wrap:wrap;gap:var(--s2);margin-top:var(--s3)}
+.textlinks a,.textlinks button{min-height:40px;padding:0 var(--s3);border-radius:999px;background:var(--card2);color:var(--ink);font-weight:600}
+.blk{border-bottom:0;background:var(--card);border-radius:var(--r);padding:var(--s4);margin:var(--s3) 0}
+.kbar,.pbar{background:var(--card2)}
+/* tab bar */
+#tabs{background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:0}
+#tabs a{font-weight:600;letter-spacing:.02em}
+#tabs a.on{color:var(--acc)}
+#tabs a.on::before{display:none}
+#rest{border:0;box-shadow:0 0 0 1.5px var(--acc)}
+.sheet-body{border-top:0;border-radius:20px 20px 0 0}
+.missbar,.stat,.mini,.holdbtn,.field,input.field,select.field,textarea.field,.code,.fic{border-color:transparent}
+.missbar,.stat,.mini{background:var(--card)}
+.resume{border:0;background:var(--card);box-shadow:inset 3px 0 0 var(--acc)}
+.missbar{box-shadow:inset 3px 0 0 var(--amber)}
+.st,.mi-chk{border-color:var(--card2);background:var(--card2)}
+.ring text,.food-hero .big,.ring-n{font-family:var(--disp)}
 </style>
 </head>
 <body>
@@ -485,7 +548,7 @@ body.logging #view{padding-bottom:calc(230px + env(safe-area-inset-bottom))}
    - The programme is published encrypted (p/programme.enc) to this phone's
      public key; the private key is wrapped with the passcode. See tools/GYM.md.
    ===================================================================== */
-const VERSION = '2.24';
+const VERSION = '2.25';
 const KEY = 'liftlog.v2', KEYK = 'liftlog.key', PROGK = 'liftlog.prog';
 const DAY = 864e5;
 const CATS = ['Legs','Chest','Back','Shoulders','Arms','Core','Olympic','Conditioning','Other'];
@@ -543,7 +606,7 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().
 
 /* ================= Colours ================= */
 const THEMES = {
-  premium: { name: 'Premium', bg: '#0f0f0e', card: '#171716', card2: '#21211f', line: '#2c2c29', ink: '#edece8', mut: '#a8a7a1', dim: '#8f8e88', acc: '#c9b68a', accInk: '#17140c', amber: '#e0a458', red: '#e8806d', blue: '#a9b9c6' },
+  premium: { name: 'Scoreboard', bg: '#0a0a0a', card: '#151515', card2: '#202020', line: '#262626', ink: '#f4f4f0', mut: '#a3a39d', dim: '#7d7d77', acc: '#d4f53c', accInk: '#0a0a0a', amber: '#ffb340', red: '#ff6a5c', blue: '#8fb8ff' },
 };
 let TH = THEMES.premium;
 function applyTheme(k) {
