@@ -483,7 +483,7 @@ h3{font:700 var(--t20)/1.2 var(--disp);text-transform:uppercase;letter-spacing:.
 /* panels, not outlines */
 .card,.tile,.trend,.rm div,.banner,.seg,.plates span,.cal-head button,.diff button,.scale button,.feel button,.dots button,.chips button{border-color:transparent}
 .card,.tile,.trend,.rm div{background:var(--card)}
-section.ex:not(.mini){background:var(--card);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 55%,transparent)}
+section.ex:not(.mini){background:var(--card);box-shadow:none;border-color:transparent}
 .banner{background:var(--card);box-shadow:inset 3px 0 0 var(--acc)}
 .btn{border:0;background:var(--card2);border-radius:var(--r)}
 .btn:active{background:var(--line)}
@@ -513,6 +513,56 @@ section.ex:not(.mini){background:var(--card);box-shadow:inset 0 0 0 1.5px color-
 .missbar{box-shadow:inset 3px 0 0 var(--amber)}
 .st,.mi-chk{border-color:var(--card2);background:var(--card2)}
 .ring text,.food-hero .big,.ring-n{font-family:var(--disp)}
+
+/* ===== Polish ===== */
+/* one loud button per screen: big actions shout, everything else speaks */
+.btn.primary{font:600 var(--t16)/1 var(--sans);text-transform:none;letter-spacing:0}
+.start-btn,.btn.primary.xl,#actbar .btn.primary{font:700 24px/1 var(--disp);text-transform:uppercase;letter-spacing:.04em}
+#actbar .btn small{font:600 var(--t12)/1.4 var(--sans);letter-spacing:.06em;text-transform:uppercase;opacity:.7;margin-top:2px}
+.more .btn.primary{background:var(--card2);color:var(--acc)}
+.more .card .btn.block:last-child{margin-bottom:0}
+/* banners: a tinted panel, no fake edge */
+.banner,.resume{box-shadow:none;background:color-mix(in srgb,var(--acc) 9%,var(--card))}
+.missbar{box-shadow:none;background:color-mix(in srgb,var(--amber) 10%,var(--card))}
+.resume .btn{min-height:40px}
+/* stat tiles: three small panels, numbers first */
+.tiles,.stats{gap:var(--s2);border:0}
+.tiles .tile,.stats .stat{background:var(--card);border:0;border-radius:var(--r);padding:var(--s3)}
+.tiles .tile:first-child,.stats .stat:first-child{padding-left:var(--s3)}
+.tile b{font-size:var(--t28);line-height:1}
+.tile span{display:block;margin-top:var(--s1);font-size:var(--t12);color:var(--mut);line-height:1.3}
+/* group tags */
+.grp{margin-right:var(--s2);min-width:26px;text-align:center}
+.grp.none{visibility:hidden}
+/* set lists: numbers and sides in a quiet column */
+.setlist li span:first-child{display:flex;align-items:center;gap:var(--s2)}
+.setlist .sd{font:700 var(--t14)/1 var(--disp);font-style:normal;color:var(--dim);min-width:18px}
+.setlist .sd.L{color:var(--blue)}.setlist .sd.R{color:var(--amber)}
+.sx-name{display:flex;justify-content:space-between;gap:var(--s2);font:700 var(--t20)/1.15 var(--disp);text-transform:uppercase;letter-spacing:.02em;color:var(--ink);text-decoration:none}
+.sx-name span{color:var(--dim);font-family:var(--sans)}
+.sx-meta{font-size:var(--t14);color:var(--mut);margin-top:var(--s1)}
+/* programme day: one compact row per exercise */
+.dx{display:flex;gap:var(--s1);padding:var(--s3) 0;border-top:1px solid var(--line)}
+.dx:first-child{border-top:0;padding-top:0}.dx:last-child{padding-bottom:0}
+.dx .grp{flex:none;align-self:flex-start;margin-top:2px}
+.dx-b{flex:1;min-width:0}
+.dx-top{display:flex;align-items:baseline;gap:var(--s2);justify-content:space-between}
+.dx-top b{font-size:var(--t16);font-weight:600;line-height:1.3}
+.dx-m{font-size:var(--t14);color:var(--mut);margin-top:2px}
+.dx-l{font-size:var(--t14);color:var(--mut);margin-top:var(--s1)}
+.dx-l b{color:var(--ink);font-weight:600}.dx-l span{color:var(--dim)}
+.dx .howto{margin:var(--s1) 0 0}
+.dx .setlist{margin-top:var(--s1)}
+/* week chips, calendar */
+.chips button.on,.seg button.on{background:var(--ink);color:var(--bg)}
+.cal .d{border-radius:10px}
+.cal .d.plan{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 40%,transparent)}
+.cal .d.miss{box-shadow:none;background:color-mix(in srgb,var(--red) 14%,transparent)}
+.legend i{border-radius:3px}
+/* inputs and quiet text */
+input.field,select.field,textarea.field{background:var(--card2)}
+.hint,.notebox{color:var(--mut)}
+.day-row .st.next{box-shadow:inset 0 0 0 1.5px var(--acc)}
 </style>
 </head>
 <body>
@@ -548,7 +598,7 @@ section.ex:not(.mini){background:var(--card);box-shadow:inset 0 0 0 1.5px color-
    - The programme is published encrypted (p/programme.enc) to this phone's
      public key; the private key is wrapped with the passcode. See tools/GYM.md.
    ===================================================================== */
-const VERSION = '2.25';
+const VERSION = '2.26';
 const KEY = 'liftlog.v2', KEYK = 'liftlog.key', PROGK = 'liftlog.prog';
 const DAY = 864e5;
 const CATS = ['Legs','Chest','Back','Shoulders','Arms','Core','Olympic','Conditioning','Other'];
@@ -635,6 +685,12 @@ const sorted = () => S.sessions.slice().sort((a, b) => a.start - b.start);
 const histFrom = () => (P && P.historyFrom ? new Date(P.historyFrom + 'T00:00:00').getTime() : 0);
 const shown = () => sorted().filter(s => s.start >= histFrom());
 const setStr = s => (s.side ? s.side + ' ' : '') + (s.w != null && s.w !== '' ? fmt(num(s.w)) + '×' : '') + (s.r ?? '');
+const setStr0 = s => (s.w != null && s.w !== '' ? fmt(num(s.w)) + '×' : '') + (s.r ?? '');
+function setsStr(sets) {
+  if (!sets.some(x => x.side)) return sets.map(setStr0).join(', ');
+  const L = sets.filter(x => x.side === 'L').map(setStr0).join(', '), Rr = sets.filter(x => x.side === 'R').map(setStr0).join(', ');
+  return L === Rr ? L + ' each side' : [L && 'L ' + L, Rr && 'R ' + Rr].filter(Boolean).join(' · ');
+}
 /* one arm / one leg at a time: log left and right separately (programme can force with "sides": true/false) */
 const isUni = x => x && (x.sides != null ? !!x.sides : /single[ -]?(arm|leg)|\bsl\b|each side|side[ -]lying|half[ -]kneeling/i.test(x.name + ' ' + (x.reps ?? '')));
 const SIDE_NAME = { L: 'Left', R: 'Right' };
@@ -859,7 +915,9 @@ function nextDay() {
   // on a dated plan, sessions whose date has passed count as missed: point at the next one due
   return open.find(d => slotDate(d) == null || slotDate(d) >= t0) || open[open.length - 1] || null;
 }
-const missed = d => !doneSess(d.slot) && !isSkipped(d.slot) && slotDate(d) != null && slotDate(d) < startOfDay(Date.now());
+// days before a progress reset are neither done nor missed: they just don't count
+const preReset = d => { const t = slotDate(d); return !!histFrom() && t != null && t < histFrom(); };
+const missed = d => !doneSess(d.slot) && !isSkipped(d.slot) && !preReset(d) && slotDate(d) != null && slotDate(d) < startOfDay(Date.now());
 function todayDay() { const t0 = startOfDay(Date.now()); return progDays().find(d => slotDate(d) === t0) || null; }
 
 /* prescriptions */
@@ -1088,7 +1146,7 @@ function barChart(bars) {
   const W = 320, H = 140, L = 4, B = 20, T = 14, max = Math.max(1, ...bars.map(b => b.v)), bw = (W - L * 2) / bars.length;
   return `<svg class="chart" viewBox="0 0 ${W} ${H}">` + bars.map((b, i) => {
     const h = (H - B - T) * b.v / max, x = L + i * bw + 3, y = H - B - h;
-    return `<rect x="${x}" y="${y}" width="${bw - 6}" height="${Math.max(h, b.v ? 2 : 1)}" rx="3" fill="${i === bars.length - 1 ? TH.acc : TH.accline}"/>` +
+    return `<rect x="${x}" y="${y}" width="${bw - 6}" height="${Math.max(h, b.v ? 2 : 1)}" rx="3" fill="${TH.acc}" fill-opacity="${i === bars.length - 1 ? 1 : .35}"/>` +
       (b.v && (i === bars.length - 1 || b.v === max) ? `<text x="${x + (bw - 6) / 2}" y="${y - 3}" text-anchor="middle">${big(b.v)}</text>` : '') +
       ((bars.length - 1 - i) % 3 === 0 ? `<text x="${x + (bw - 6) / 2}" y="${H - 6}" text-anchor="middle">${b.label}</text>` : '');
   }).join('') + '</svg>';
@@ -1113,7 +1171,7 @@ function viewToday() {
     const td = todayDay(), nx = nextDay(), doneToday = td && doneSess(td.slot);
     const d = (td && !doneToday && !isSkipped(td.slot)) ? td : nx;
     if (doneToday) sess = `<section class="today-s"><h1>${esc(td.title || '')} done</h1>
-      <p class="sess-m">${nx && slotDate(nx) ? `Next: ${esc(nx.title || '')}, ${dstr(slotDate(nx), { weekday: 'long' })}` : 'No more sessions this block.'}</p><a class="btn block" href="#/history/${doneToday.id}">See how it went</a></section>`;
+      <p class="sess-m">${nx && slotDate(nx) ? `Next: ${esc(nx.title || '')}, ${dstr(slotDate(nx), { weekday: 'long' })}` : 'No more sessions this block.'}</p><a class="btn block" href="#/history/${doneToday.id}">See how it went</a><div class="textlinks"><button data-act="startEmpty">Extra workout</button>${nx ? `<a href="#/day/${nx.slot}">Next session's exercises</a>` : ''}</div></section>`;
     else if (d) {
       const rest = d !== td, sets = (d.exercises || []).reduce((a, x) => a + rxSets(x).length, 0), sh = shortOf(d);
       sess = `<section class="today-s"><p class="sess-k">${rest ? 'Rest day. Next session' + (slotDate(d) ? ', ' + dstr(slotDate(d), { weekday: 'long' }) : '') : "Today's workout"}</p>
@@ -1136,7 +1194,7 @@ function viewToday() {
   const ad = adherence(), st = streak();
   const row = (attrs, label, sub, val, tag = 'button') => `<li><${tag} ${attrs}><span class="l">${label}${sub ? `<small>${sub}</small>` : ''}</span><span class="v">${val}</span><span class="go" aria-hidden="true">›</span></${tag}></li>`;
   const rows = [];
-  rows.push(row('href="#/history"', 'This week', ad && wk.length ? ad.pct + '% of planned sessions' + (st > 1 ? `, ${st}-week streak` : '') : '', `${wk.length}${planned ? `<small> / ${planned}</small>` : ''}`, 'a'));
+  rows.push(row('href="#/history"', 'This week', ad && wk.length ? ad.pct + '% on plan' + (st > 1 ? `, ${st}-week streak` : '') : '', `${wk.length}${planned ? `<small> / ${planned}</small>` : ''}`, 'a'));
   const DL = P && Array.isArray(P.daily) ? P.daily[0] : null;
   if (DL) { const n = dailyCount(DL.id), t = DL.times || 1, ok = n >= t;
     rows.push(row(ok || !DL.hold ? '' : `data-act="dailyRun" data-id="${esc(DL.id)}"`, 'Daily rehab', ok ? 'All rounds done' : `Tap to start round ${n + 1}`, `${n}<small> / ${t}</small>`)); }
@@ -1201,7 +1259,7 @@ function viewProgramme() {
     <div class="card">${days.filter(d => d.week === W.week).map(d => {
       const s = doneSess(d.slot), sk = isSkipped(d.slot), dt = slotDate(d);
       return `<a class="day-row" href="#/day/${d.slot}"><span class="st ${s ? 'done' : sk ? 'skip' : nx && nx.slot === d.slot ? 'next' : ''}">${s ? '✓' : sk ? '–' : d.day}</span>
-        <div><b>${esc(d.title || 'Day ' + d.day)}</b><small>${s ? 'Done ' + dstr(s.start) : sk ? 'Skipped' : missed(d) ? 'Missed · ' + dstr(dt) : dt ? dstr(dt) : ''}${(d.exercises || []).length ? ' · ' + d.exercises.map(x => esc(x.name)).join(', ') : ''}</small></div><span style="color:var(--dim)">›</span></a>`;
+        <div><b>${esc(d.title || 'Day ' + d.day)}</b><small>${s ? 'Done ' + dstr(s.start) : sk ? 'Skipped' : missed(d) ? 'Missed · ' + dstr(dt) : preReset(d) ? 'Before reset · ' + dstr(dt) : dt ? dstr(dt) : ''}${(d.exercises || []).length ? ' · ' + d.exercises.map(x => esc(x.name)).join(', ') : ''}</small></div><span style="color:var(--dim)">›</span></a>`;
     }).join('')}</div>
     <button class="btn block" data-act="checkProg">Check for programme updates</button>`;
 }
@@ -1214,17 +1272,20 @@ function viewDay(slot) {
     <h1 style="margin-top:4px">${esc(d.title || 'Day ' + d.day)}</h1>
     ${d.notes ? `<div class="notebox">${esc(d.notes)}</div>` : ''}
     ${s ? '' : `<button class="btn primary xl block start-btn" style="margin:4px 0 16px" data-act="startDay" data-slot="${slot}">Start workout<small style="display:block;font-size:14px;font-weight:400;color:inherit;opacity:.75">about ${estMins(d)} min</small></button>`}
-    ${(d.exercises || []).map(x => {
+    <div class="card dxs">${(d.exercises || []).map(x => {
       const id = slug(x.name), ofId = x.of ? slug(x.of) : null, pv = prevFor(id, slot, s && s.id), mi = maxInfo(ofId || id), pct = rxSets(x).some(r => /%/.test(r.load));
-      return `<div class="card"><div class="ex-top"><b style="flex:1">${x.group ? `<span class="grp">${esc(x.group)}</span>` : ''}${esc(x.name)}</b>${x.video ? `<a class="pill grey" href="${esc(x.video)}" target="_blank" rel="noopener">▶ Demo</a>` : ''}</div>
-        <ul class="setlist">${rxSets(x).map((r, j) => { const L = calcLoad(r.load, id, ofId); return `<li><span>${j + 1}. ${esc(repsTxt(r.reps, x.type))}${r.load !== '' ? ' @ ' + esc(r.load) : ''}</span><span>${L.w != null ? '<b style="color:var(--ink)">' + esc(L.txt) + ' ' + S.units + '</b>' : L.need ? '<span class="pill amber" data-act="editMax" data-id="' + (ofId || id) + '">set max</span>' : ''}</span></li>`; }).join('')}</ul>
-        <div class="hint" style="margin-bottom:0">${[x.tempo && 'Tempo ' + esc(x.tempo), x.rest && 'Rest ' + clock(x.rest * 1000), pct && mi.used && `Max ${fmt(mi.used)} (${mi.src}${x.of ? ', of ' + esc(x.of) : ''})`].filter(Boolean).join(' · ')}</div>
-        ${x.notes ? `<div class="notebox">${esc(x.notes)}</div>` : ''}
-        <div class="hint" style="margin:8px 0 0">${pv ? `${pv.label} (${dstr(pv.date)}): <b>${esc(pv.sets.map(setStr).join(', '))}</b>` : 'No previous log.'}</div></div>`;
-    }).join('')}
-    ${s ? `<a class="btn block" href="#/history/${s.id}">View logged session (${dstr(s.start)})</a>` : ''}
-    <div class="btn-row"><button class="btn primary" data-act="startDay" data-slot="${slot}">${s ? 'Log it again' : 'Start workout'}</button>
-      ${s ? '' : `<button class="btn" data-act="skipDay" data-slot="${slot}">${sk ? 'Un-skip' : 'Skip'}</button>`}</div>`;
+      const rs = rxSets(x), same = rs.every(r => r.reps === rs[0].reps && r.load === rs[0].load) && !pct;
+      const rx = same ? `${rs.length} × ${esc(repsTxt(rs[0].reps, x.type))}${rs[0].load !== '' ? ' @ ' + esc(rs[0].load) : ''}` : '';
+      const meta = [rx, x.tempo && 'tempo ' + esc(x.tempo), x.rest && 'rest ' + clock(x.rest * 1000), pct && mi.used && `max ${fmt(mi.used)}`].filter(Boolean).join(' · ');
+      return `<div class="dx">${x.group ? `<span class="grp">${esc(x.group)}</span>` : '<span class="grp none"></span>'}<div class="dx-b">
+        <div class="dx-top"><b>${esc(x.name)}</b>${x.video ? `<a class="pill grey" href="${esc(x.video)}" target="_blank" rel="noopener">Demo</a>` : ''}</div>
+        <div class="dx-m">${meta}</div>
+        ${same ? '' : `<ul class="setlist">${rs.map((r, j) => { const L = calcLoad(r.load, id, ofId); return `<li><span><i class="sd">${j + 1}</i>${esc(repsTxt(r.reps, x.type))}${r.load !== '' ? ' @ ' + esc(r.load) : ''}</span><span>${L.w != null ? '<b style="color:var(--ink)">' + esc(L.txt) + ' ' + S.units + '</b>' : L.need ? '<span class="pill amber" data-act="editMax" data-id="' + (ofId || id) + '">set max</span>' : ''}</span></li>`; }).join('')}</ul>`}
+        ${pv ? `<div class="dx-l">Last time: <b>${esc(setsStr(pv.sets))}</b> <span>${dstr(pv.date)}</span></div>` : ''}
+        ${x.notes ? `<details class="howto"><summary>How to do it</summary><p>${esc(x.notes)}</p></details>` : ''}</div></div>`;
+    }).join('')}</div>
+    ${s ? `<a class="btn block" style="margin-top:var(--s4)" href="#/history/${s.id}">See the logged session (${dstr(s.start)})</a><button class="btn block" data-act="startDay" data-slot="${slot}">Log it again</button>`
+      : `<button class="btn ghost block" style="margin-top:var(--s3)" data-act="skipDay" data-slot="${slot}">${sk ? 'Un-skip this day' : 'Skip this day'}</button>`}`;
 }
 
 /* "6-8 each side" -> "6-8 reps each side", "20-30" (hold) -> "20-30s", "12 taps" stays */
@@ -1471,7 +1532,7 @@ function pairHint(i) {
 }
 function miniCard(en, i) {
   const n = en.sets.filter(s => s.done).length, all = entryDone(en), x = en.rx;
-  const sum = n ? en.sets.filter(s => s.done).map(setStr).join(', ') : x ? rxSummary(x) : en.sets.length + ' sets';
+  const sum = n ? setsStr(en.sets.filter(s => s.done)) : x ? rxSummary(x) : en.sets.length + ' sets';
   return `<button class="ex mini${all ? ' fin' : ''}" data-act="focusEx" data-i="${i}">
     <span class="mi-chk">${all ? '✓' : n ? n + '/' + en.sets.length : x && x.group ? esc(x.group) : i + 1}</span>
     <span class="mi-mid"><b>${esc(exName(en.exId))}</b><small>${esc(sum)}</small></span><span class="mi-go">${all ? 'Edit' : 'Open'}</span></button>`;
@@ -1506,7 +1567,7 @@ function entryCard(en, i) {
     ${extra ? `<div class="rx">${extra}</div>` : ''}
     ${pairHint(i)}
     ${(c => c ? `<div class="coach ${c.tone}"><b>Today</b>${esc(c.msg)}${c.why ? `<span class="why">${esc(c.why)}</span>` : ''}</div>` : '')(coach(en))}
-    ${prev ? `<p class="hint">Last time, ${ago(prev.date)}: <b>${prev.sets.map(setStr).join(', ')}</b>${prev.en && feelTxt(prev.en) ? `, felt ${feelTxt(prev.en)}` : ''}</p>` : ''}
+    ${prev ? `<p class="hint">Last time, ${ago(prev.date)}: <b>${setsStr(prev.sets)}</b>${prev.en && feelTxt(prev.en) ? `, felt ${feelTxt(prev.en)}` : ''}</p>` : ''}
     ${x && x.notes ? `<details class="howto"><summary>How to do it</summary><p>${esc(x.notes)}</p></details>` : ''}
     <div class="grid head"><span>Set</span><span>${S.units}</span><span>${TYPE_LBL[T]}</span><span></span></div>
     ${rows}
@@ -1633,7 +1694,7 @@ function exHistSheet(id) {
   const h = history(id, S.active && S.active.editOf).reverse().slice(0, 8), mi = maxInfo(id);
   sheet(`<h3>${esc(exName(id))}</h3>
     <div class="tiles">${tile(mi.est ? fmt1(mi.est) : '–', 'best e1RM')}${tile(bestW(id) ? fmt(bestW(id)) : '–', 'heaviest')}${tile(mi.used ? fmt(mi.used) : '–', 'max for %')}</div>
-    ${h.length ? `<ul class="setlist">${h.map(x => `<li><span>${dstr(x.date)}<br><small>${esc(x.sess.name)}</small></span><span style="text-align:right;color:var(--ink)">${esc(x.sets.map(setStr).join(', '))}</span></li>`).join('')}</ul>` : '<p class="empty">No history yet.</p>'}
+    ${h.length ? `<ul class="setlist">${h.map(x => `<li><span>${dstr(x.date)}<br><small>${esc(x.sess.name)}</small></span><span style="text-align:right;color:var(--ink)">${esc(setsStr(x.sets))}</span></li>`).join('')}</ul>` : '<p class="empty">No history yet.</p>'}
     <button class="btn block" style="margin-top:14px" data-act="editMax" data-id="${id}">Set / lock max</button>
     <button class="btn primary block" data-act="closeSheet">Close</button>`);
 }
@@ -1676,7 +1737,7 @@ function calendar() {
   const now = new Date(), m0 = new Date(now.getFullYear(), now.getMonth() - calOff, 1), first = m0.getTime();
   const n = new Date(m0.getFullYear(), m0.getMonth() + 1, 0).getDate(), lead = (m0.getDay() + 6) % 7, t0 = startOfDay(Date.now());
   const done = new Map(); for (const s of shown()) done.set(startOfDay(s.start), s.id);
-  const plan = new Set(progDays().map(slotDate).filter(t => t != null));
+  const plan = new Set(progDays().filter(d => !preReset(d)).map(slotDate).filter(t => t != null));
   let cells = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(h => `<div class="h">${h}</div>`).join('') + '<div></div>'.repeat(lead);
   for (let i = 0; i < n; i++) {
     const t = addDays(first, i), id = done.get(t), cls = (id ? 'done' : plan.has(t) ? (t < t0 ? 'miss' : 'plan') : '') + (t === t0 ? ' today' : '');
@@ -1688,7 +1749,7 @@ function calendar() {
 }
 function adherence() {
   if (!P) return null;
-  const t0 = startOfDay(Date.now()), due = progDays().filter(d => { const t = slotDate(d); return t != null && (t < t0 || (t === t0 && doneSess(d.slot))); });
+  const t0 = startOfDay(Date.now()), due = progDays().filter(d => { const t = slotDate(d); return t != null && !preReset(d) && (t < t0 || (t === t0 && doneSess(d.slot))); });
   if (!due.length) return null;
   const done = due.filter(d => doneSess(d.slot)).length;
   return { done, due: due.length, pct: Math.round(done / due.length * 100) };
@@ -1696,7 +1757,7 @@ function adherence() {
 function viewHistory() {
   const ss = shown().reverse(), ad = adherence();
   let html = `<a class="back" href="#/progress">‹ Progress</a><h1>History</h1>
-    ${ad ? `<div class="tiles">${tile(ad.pct + '%', 'on plan so far')}${tile(ad.done + '/' + ad.due, 'sessions done')}${tile(streak(), 'week streak')}</div>` : ''}
+    ${ad ? `<div class="tiles">${tile(ad.pct + '%', 'on plan')}${tile(ad.done + '/' + ad.due, 'sessions done')}${tile(streak(), 'week streak')}</div>` : ''}
     ${calendar()}`;
   if (histFrom() && S.sessions.length > ss.length) html += `<p class="empty" style="font-size:14px">History starts ${dstr(histFrom(), { day: 'numeric', month: 'long' })}. Earlier sessions are kept so the app still knows your weights.</p>`;
   if (!ss.length) return html + '<p class="empty">Finished sessions show up here.</p>';
@@ -1706,7 +1767,7 @@ function viewHistory() {
     if (m !== month) { month = m; html += `<div class="month">${m}</div>`; }
     const diffs = s.entries.filter(e => e.diff).map(e => e.diff), dAvg = diffs.length ? diffs.reduce((a, b) => a + b, 0) / diffs.length : null;
     html += `<a class="card" href="#/history/${s.id}"><div class="sess-top"><b>${esc(s.name)}</b><small>${dstr(s.start)}</small></div>
-      <div class="sess-meta">${s.slot ? 'W' + s.slot.replace('-', 'D') + ' · ' : ''}${mins(s)} min · ${nSets(s)} sets${vol(s) ? ' · ' + big(vol(s)) + ' ' + S.units : ''}${s.srpe ? ' · RPE ' + s.srpe : ''}${dAvg ? ' · difficulty ' + fmt(Math.round(dAvg * 10) / 10) : ''}</div>
+      <div class="sess-meta">${s.slot ? 'Week ' + s.slot.split('-')[0] + ' · ' : ''}${mins(s)} min · ${nSets(s)} sets${vol(s) ? ' · ' + big(vol(s)) + ' ' + S.units : ''}${s.srpe ? ' · RPE ' + s.srpe : ''}${dAvg ? ' · difficulty ' + fmt(Math.round(dAvg * 10) / 10) : ''}</div>
       <div class="sess-ex">${s.entries.map(e => esc(exName(e.exId))).join(' · ')}</div></a>`;
   }
   return html;
@@ -1716,11 +1777,11 @@ function viewSession(id) {
   if (!s) return '<a class="back" href="#/history">‹ History</a><p class="empty">Session not found.</p>';
   const unit = en => ({ wr: ' reps', r: ' reps', t: ' s', d: ' m' }[en.type || 'wr']);
   return `<a class="back" href="#/history">‹ History</a><h1>${esc(s.name)}</h1>
-    <p class="sub">${dstr(s.start, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · ${new Date(s.start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}${s.slot ? ' · Week ' + s.slot.replace('-', ' Day ') : ''}</p>
+    <p class="sub">${dstr(s.start, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · ${new Date(s.start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}${s.slot ? ' · Week ' + s.slot.replace('-', ', day ') : ''}</p>
     <div class="tiles">${tile(mins(s) + 'm', 'duration')}${tile(nSets(s), 'sets')}${tile(big(vol(s)), S.units + ' lifted')}</div>
     ${vsCard(s)}
-    ${s.entries.map(en => `<div class="card"><a class="ex-name" style="text-decoration:none" href="#/progress/${en.exId}">${esc(exName(en.exId))}</a>${en.rx ? ` <small>${esc(en.rx)}</small>` : ''}${feelTxt(en) ? ` <span class="pill ${en.pain >= 2 ? 'amber' : 'grey'}">${feelTxt(en)}</span>` : ''}
-        <ul class="setlist">${en.sets.map((x, j) => `<li><span>${j + 1}. ${x.w != null ? fmt(x.w) + ' ' + S.units + ' × ' : ''}${x.r}${unit(en)}</span><span>${x.tw != null ? 'target ' + fmt(x.tw) + (e1rm(x.w, x.r) ? ' · ' : '') : ''}${e1rm(x.w, x.r) && (en.type || 'wr') === 'wr' ? 'e1RM ' + fmt1(e1rm(x.w, x.r)) : ''}</span></li>`).join('')}</ul></div>`).join('')}
+    ${s.entries.map(en => `<div class="card"><a class="sx-name" href="#/progress/${en.exId}">${esc(exName(en.exId))}<span aria-hidden="true">›</span></a><div class="sx-meta">${en.rx ? esc(en.rx) : ''}${feelTxt(en) ? ` <span class="pill ${en.pain >= 2 ? 'amber' : 'grey'}">${feelTxt(en)}</span>` : ''}</div>
+        <ul class="setlist">${en.sets.map((x, j) => `<li><span>${x.side ? `<i class="sd ${x.side}">${x.side}</i>` : `<i class="sd">${j + 1}</i>`}${x.w != null ? fmt(x.w) + ' ' + S.units + ' × ' : ''}${x.r}${unit(en)}</span><span>${[x.tw != null && x.w != null && x.w < x.tw ? 'aim ' + fmt(x.tw) + ' ' + S.units : '', e1rm(x.w, x.r) && (en.type || 'wr') === 'wr' ? 'est. max ' + fmt1(e1rm(x.w, x.r)) : ''].filter(Boolean).join(' · ')}</span></li>`).join('')}</ul></div>`).join('')}
     ${s.notes ? `<div class="card"><small>Notes</small><p style="margin:6px 0 0;white-space:pre-wrap">${esc(s.notes)}</p></div>` : ''}
     <div class="btn-row"><button class="btn primary" data-act="repeat" data-id="${s.id}">Repeat</button><button class="btn" data-act="edit" data-id="${s.id}">Edit</button></div>
     <button class="btn danger block" data-act="delSess" data-id="${s.id}">Delete session</button>`;
@@ -1790,8 +1851,8 @@ function sideCard(h) {
   const pct = R.v ? Math.round(L.v / R.v * 100) : null;
   const pts = hs.map(x => { const a = top(x, 'L'), b = top(x, 'R'); return b.v ? { t: x.date, y: Math.round(a.v / b.v * 100) } : null; }).filter(Boolean);
   return `<div class="card"><div class="eyebrow">Left vs right</div>
-    <div class="stat-row"><b>${pct != null ? pct + '<small>%</small>' : '–'}</b> <small>left is ${pct != null ? pct + '% of' : 'vs'} right · L ${fmt(L.v)} ${L.u} · R ${fmt(R.v)} ${R.u}</small></div>
-    ${pts.length >= 2 ? chart(pts, { unit: '%', color: TH.blue }) : '<p class="empty" style="margin:4px 0 0">The trend shows after your next session.</p>'}</div>`;
+    <div class="stat-row"><b>${pct == null ? '–' : Math.abs(pct - 100) <= 3 ? 'Even' : pct + '<small>%</small>'}</b> <small>${pct == null ? '' : Math.abs(pct - 100) <= 3 ? 'both sides match' : `left is ${pct}% of right`} · L ${fmt(L.v)} ${L.u} · R ${fmt(R.v)} ${R.u}</small></div>
+    ${pts.length >= 2 && pts.some(p => Math.abs(p.y - 100) > 3) ? chart(pts, { unit: '%', color: TH.blue }) : ''}</div>`;
 }
 function viewExercise(id) {
   const ex = exById(id);
@@ -1819,7 +1880,7 @@ function viewExercise(id) {
       ${chart(sr, { unit: u, color: k === 'diff' ? TH.blue : undefined })}</div>` : ''}
     ${rm ? `<div class="card"><h2 style="margin-bottom:10px">Rep records (${S.units})</h2><div class="rm">${rm}</div></div>` : ''}
     <div class="sec-head"><h2>Sessions</h2></div>
-    ${h.length ? h.slice().reverse().map(x => `<a class="card" href="#/history/${x.sess.id}"><div class="sess-top"><b>${dstr(x.date)}</b><small>${esc(x.sess.name)}</small></div><div class="sess-meta">${x.sets.map(setStr).join(', ')}${x.en.diff ? ' · difficulty ' + x.en.diff + '/5' : ''}</div></a>`).join('') : '<p class="empty">Not logged yet.</p>'}
+    ${h.length ? h.slice().reverse().map(x => `<a class="card" href="#/history/${x.sess.id}"><div class="sess-top"><b>${dstr(x.date)}</b><small>${esc(x.sess.name)}</small></div><div class="sess-meta">${setsStr(x.sets)}${x.en.diff ? ' · difficulty ' + x.en.diff + '/5' : ''}</div></a>`).join('') : '<p class="empty">Not logged yet.</p>'}
     <div class="btn-row"><button class="btn" data-act="renameEx" data-id="${id}">Rename</button></div>`;
 }
 
@@ -1842,7 +1903,7 @@ function tokenSteps() {
     <li>Tap <b>Generate token</b>, copy it, and paste it below.</li></ol>`;
 }
 function viewMore() {
-  return `<h1>More</h1>
+  return `<div class="more"><h1>More</h1>
     <div class="sec-head" style="margin-top:0"><h2>Coach</h2></div>
     <div class="card"><p style="margin:0 0 12px;font-size:14px;color:var(--mut)">Send Claude your training log and current programme so it can review and update the programme.</p>
       <button class="btn primary block" data-act="coachExport">Send to coach</button>
@@ -1881,7 +1942,7 @@ function viewMore() {
     <div class="sec-head"><h2>Danger zone</h2></div>
     <button class="btn danger block" data-act="wipe">Erase all data on this phone</button>
     <button class="btn block" style="margin-top:20px" data-act="appUpdate">Check for app update</button>
-    <p class="empty" style="text-align:center;margin-top:12px">Lift Log ${VERSION} · ${S.sessions.length} sessions · key ${esc(getK().kid)}</p>`;
+    <p class="empty" style="text-align:center;margin-top:12px">Lift Log ${VERSION} · ${S.sessions.length} sessions · key ${esc(getK().kid)}</p></div>`;
 }
 async function exportFile(name, text, type) {
   const file = new File([text], name, { type });
