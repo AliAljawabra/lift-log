@@ -9,28 +9,17 @@
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Lift Log">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
 <style>
-/* Lift Log design system
-   Type   IBM Plex Sans 400/600 for words, IBM Plex Mono 500 for numbers.
-          Scale 12 / 14 / 16 / 20 / 28 / 40, plus 72 for the timer only.
-   Colour one warm neutral scale, one accent (gold) for the main action and progress.
-          Red and amber only for warnings.
-   Space  4px base: 4 8 12 16 24 32 48.
-   Shape  one radius (10px). Circles only where the shape means something (rings, set dots).
-          No shadows; surfaces are separated by 1px lines.
-   Motion 150ms, only for state changes. */
-@font-face{font-family:Plex;src:url(fonts/ibm-plex-sans-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
-@font-face{font-family:Plex;src:url(fonts/ibm-plex-sans-latin-600-normal.woff2) format('woff2');font-weight:600;font-display:swap}
-@font-face{font-family:Barlow;src:url(fonts/barlow-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
-@font-face{font-family:Barlow;src:url(fonts/barlow-latin-600-normal.woff2) format('woff2');font-weight:600;font-display:swap}
-@font-face{font-family:BarlowC;src:url(fonts/barlow-condensed-latin-600-normal.woff2) format('woff2');font-weight:600;font-display:swap}
-@font-face{font-family:BarlowC;src:url(fonts/barlow-condensed-latin-700-normal.woff2) format('woff2');font-weight:700;font-display:swap}
-@font-face{font-family:PlexMono;src:url(fonts/ibm-plex-mono-latin-500-normal.woff2) format('woff2');font-weight:500;font-display:swap}
+/* Lift Log design system: native iOS.
+   Type   the system font (SF Pro), SF Pro Rounded for big numbers. iOS text styles 12/13/15/17/20/22/28/34.
+   Colour iOS system colours, light and dark follow the phone. One accent (blue) for actions,
+          green for done, orange and red only for warnings.
+   Shape  12px cards, grouped lists with hairline separators, capsule small buttons. */
 :root{
   --bg:#0f0f0e; --card:#171716; --card2:#21211f; --line:#2c2c29;
   --ink:#edece8; --mut:#a8a7a1; --dim:#8f8e88;
@@ -39,7 +28,7 @@
   --amberbg:color-mix(in srgb,var(--amber) 13%,var(--card)); --amberline:color-mix(in srgb,var(--amber) 40%,var(--card));
   --redbg:color-mix(in srgb,var(--red) 13%,var(--card)); --redline:color-mix(in srgb,var(--red) 40%,var(--card));
   --veil:var(--line);
-  --sans:Plex,-apple-system,"Helvetica Neue",Arial,sans-serif; --mono:PlexMono,ui-monospace,Menlo,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif; --mono:ui-monospace,"SF Mono",Menlo,monospace; --num:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
   --r:10px; --t12:12px; --t14:14px; --t16:16px; --t20:20px; --t28:28px; --t40:40px;
   --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px;
   --ease:150ms ease-out;
@@ -455,114 +444,176 @@ body.logging #view{padding-bottom:calc(230px + env(safe-area-inset-bottom))}
 .start-btn{flex-direction:column;gap:0;line-height:1.25}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
-/* ===== Look: scoreboard. True black, solid panels instead of outlines, condensed numerals, one volt accent. ===== */
-:root{
-  --bg:#0a0a0a; --card:#151515; --card2:#202020; --line:#262626;
-  --ink:#f4f4f0; --mut:#a3a39d; --dim:#7d7d77;
-  --acc:#d4f53c; --acc-ink:#0a0a0a; --red:#ff6a5c; --amber:#ffb340; --blue:#8fb8ff;
-  --sans:Barlow,-apple-system,"Helvetica Neue",Arial,sans-serif; --disp:BarlowC,Barlow,"Arial Narrow",sans-serif;
-  --r:14px;
-}
-html,body{font-size:var(--t16)}
-h1,.sess-t,.hero-title{font:700 40px/1 var(--disp);text-transform:uppercase;letter-spacing:.005em;margin:var(--s1) 0 var(--s3)}
-h3{font:700 var(--t20)/1.2 var(--disp);text-transform:uppercase;letter-spacing:.02em}
-.ex-name,.wk-name{font:700 26px/1.05 var(--disp);text-transform:uppercase;letter-spacing:.01em}
-.blk-h h2,.sec-head h2,.cat,.month,.eyebrow,.k,.sess-k,.grid.head{font:600 var(--t12)/1.4 var(--sans);text-transform:uppercase;letter-spacing:.1em;color:var(--mut)}
+/* ===== Native iOS layer ===== */
+:root{--r:12px;--t12:12px;--t14:15px;--t16:17px;--t20:20px;--t28:28px;--t40:34px;--t13:13px;--t22:22px;
+  --sep:color-mix(in srgb,var(--line) 100%,transparent);--fill:color-mix(in srgb,var(--mut) 18%,transparent);
+  --greenbg:color-mix(in srgb,var(--green) 16%,var(--card));--accbg:color-mix(in srgb,var(--acc) 14%,var(--card));--accline:color-mix(in srgb,var(--acc) 45%,var(--card))}
+html,body{font:400 var(--t16)/1.35 var(--sans);letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
+body{font-variant-numeric:tabular-nums}
+#view{padding-top:calc(var(--s4) + env(safe-area-inset-top))}
+/* type */
+h1,.sess-t,.hero-title{font:700 var(--t40)/1.12 var(--sans);letter-spacing:-.022em;margin:var(--s1) 0 var(--s2);text-transform:none}
+h2{font:600 var(--t16)/1.3 var(--sans);letter-spacing:-.02em}
+h3{font:700 var(--t22)/1.2 var(--sans);letter-spacing:-.02em;text-transform:none}
+.sub,.sess-m{font-size:var(--t14);color:var(--mut)}
+small{font-size:var(--t13)}
+.eyebrow,.k,.cat,.month,.lg-label,.grid.head,.sec-head h2,.blk-h h2{font:400 var(--t13)/1.3 var(--sans);text-transform:uppercase;letter-spacing:0;color:var(--mut)}
+.sec-head{margin:var(--s6) 0 var(--s2);padding:0 var(--s4)}
+.sec-head small{font-size:var(--t13)}
+.sess-k,.hello{font:600 var(--t13)/1.3 var(--sans);text-transform:uppercase;letter-spacing:0;color:var(--mut);margin:0}
 .sess-k{color:var(--acc)}
-.blk-h h2{color:var(--ink)}
-/* numbers read like a scoreboard */
-.kcal b,.stat-row b,.tile b,.trend .val,.macros b,.holdclock,#restT,.wk-meta,.food-hero b,.rm b,.week div b,.cal .d{font-family:var(--disp);font-weight:700;letter-spacing:.01em}
-.kcal b{font-size:64px;line-height:.9}
-.macros b{font-size:var(--t28);line-height:1}
-.macros b small{font:600 var(--t14) var(--sans);color:var(--dim)}
-.grid.row input{height:52px;font:700 26px/1 var(--disp);background:var(--card2);border-radius:10px}
-.grid.row .n{font:700 var(--t20)/1 var(--disp)}
-.chk{height:52px;border:0;background:var(--card2);border-radius:10px;font-size:var(--t20)}
-.grid.row.done{background:none}
-.grid.row.done input{background:none;color:var(--acc)}
-/* panels, not outlines */
-.card,.tile,.trend,.rm div,.banner,.seg,.plates span,.cal-head button,.diff button,.scale button,.feel button,.dots button,.chips button{border-color:transparent}
-.card,.tile,.trend,.rm div{background:var(--card)}
-section.ex:not(.mini){background:var(--card);box-shadow:none;border-color:transparent}
-.banner{background:var(--card);box-shadow:inset 3px 0 0 var(--acc)}
-.btn{border:0;background:var(--card2);border-radius:var(--r)}
-.btn:active{background:var(--line)}
-.btn.ghost{background:none}
-.btn.danger{background:var(--redbg)}
-.btn.primary{font:700 var(--t20)/1 var(--disp);text-transform:uppercase;letter-spacing:.04em}
-.start-btn,.btn.primary.xl{min-height:64px;font-size:24px}
-.scale button,.feel button,.diff button,.chips button,.dots button,.cal-head button{background:var(--card2)}
-.pill,.grp{border-radius:6px}
-.grp{font:700 var(--t14)/1.4 var(--disp);background:var(--acc);color:var(--acc-ink);border:0;padding:0 6px}
-/* Today: the session leads, the other choices sit underneath as chips */
-.today-s{border-bottom:0;padding-bottom:var(--s2)}
-.textlinks{flex-wrap:wrap;gap:var(--s2);margin-top:var(--s3)}
-.textlinks a,.textlinks button{min-height:40px;padding:0 var(--s3);border-radius:999px;background:var(--card2);color:var(--ink);font-weight:600}
-.blk{border-bottom:0;background:var(--card);border-radius:var(--r);padding:var(--s4);margin:var(--s3) 0}
-.kbar,.pbar{background:var(--card2)}
-/* tab bar */
-#tabs{background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:0}
-#tabs a{font-weight:600;letter-spacing:.02em}
-#tabs a.on{color:var(--acc)}
-#tabs a.on::before{display:none}
-#rest{border:0;box-shadow:0 0 0 1.5px var(--acc)}
-.sheet-body{border-top:0;border-radius:20px 20px 0 0}
-.missbar,.stat,.mini,.holdbtn,.field,input.field,select.field,textarea.field,.code,.fic{border-color:transparent}
-.missbar,.stat,.mini{background:var(--card)}
-.resume{border:0;background:var(--card);box-shadow:inset 3px 0 0 var(--acc)}
-.missbar{box-shadow:inset 3px 0 0 var(--amber)}
-.st,.mi-chk{border-color:var(--card2);background:var(--card2)}
-.ring text,.food-hero .big,.ring-n{font-family:var(--disp)}
-
-/* ===== Polish ===== */
-/* one loud button per screen: big actions shout, everything else speaks */
-.btn.primary{font:600 var(--t16)/1 var(--sans);text-transform:none;letter-spacing:0}
-.start-btn,.btn.primary.xl,#actbar .btn.primary{font:700 24px/1 var(--disp);text-transform:uppercase;letter-spacing:.04em}
-#actbar .btn small{font:600 var(--t12)/1.4 var(--sans);letter-spacing:.06em;text-transform:uppercase;opacity:.7;margin-top:2px}
-.more .btn.primary{background:var(--card2);color:var(--acc)}
-.more .card .btn.block:last-child{margin-bottom:0}
-/* banners: a tinted panel, no fake edge */
-.banner,.resume{box-shadow:none;background:color-mix(in srgb,var(--acc) 9%,var(--card))}
-.missbar{box-shadow:none;background:color-mix(in srgb,var(--amber) 10%,var(--card))}
-.resume .btn{min-height:40px}
-/* stat tiles: three small panels, numbers first */
+/* big numbers in SF Pro Rounded */
+.kcal b,.tile b,.stat b,.stat-row b,.trend .val,.macros b,.mx-sum b,.holdclock,#restT,.rm b,.food-hero b,.fh-line b,.mac-top b,.stat-list .v,.ex-list .val{font-family:var(--num);font-weight:600;letter-spacing:-.01em}
+.kcal b{font-size:44px;font-weight:700;line-height:1}
+.holdclock{font-weight:600}
+/* surfaces: grouped cards, no outlines */
+.card,.tile,.stat,.trend,.rm div,.banner,.missbar,.resume,button.ex.mini,.blk{background:var(--card);border:0;border-radius:var(--r);box-shadow:none}
+.card{padding:var(--s4)}
+.blk{padding:var(--s4);margin:0 0 var(--s4)}
+.blk-h{margin:0 0 var(--s2)}
+.blk-h h2{color:var(--ink);font:600 var(--t16)/1.3 var(--sans);text-transform:none}
+.today-s{border:0;padding:0 0 var(--s5);margin:0}
+/* buttons: filled blue for the one action, grey for the rest, blue text links */
+.btn{min-height:50px;border:0;border-radius:var(--r);background:var(--fill);color:var(--acc);font:600 var(--t16)/1.2 var(--sans);letter-spacing:-.02em;text-transform:none}
+.btn:active{opacity:.7;background:var(--fill)}
+.btn.primary{background:var(--acc);color:var(--acc-ink)}
+.btn.primary:active{background:var(--acc);opacity:.8}
+.btn.danger{background:var(--fill);color:var(--red)}
+.btn.ghost{background:none;color:var(--acc)}
+.btn.sm{min-height:34px;padding:0 var(--s3);border-radius:999px;font-size:var(--t14)}
+.btn.xl,.start-btn{min-height:54px;font-size:var(--t16)}
+.btn small{display:block;font:400 var(--t13)/1.3 var(--sans);opacity:.85;letter-spacing:0;text-transform:none}
+.more .btn.primary{background:var(--fill);color:var(--acc)}
+.link,.blk-h a,.blk-h button{color:var(--acc);font-weight:400;font-size:var(--t16)}
+.textlinks{display:flex;flex-wrap:wrap;gap:0 var(--s5);margin-top:var(--s1)}
+.textlinks a,.textlinks button{color:var(--acc);font:400 var(--t16)/1 var(--sans);letter-spacing:-.02em;min-height:44px;padding:0;background:none;border-radius:0}
+.back{color:var(--acc);font-size:var(--t16)}
+.icon{color:var(--acc);font-size:var(--t16)}
+.pill{border:0;border-radius:999px;background:var(--fill);color:var(--ink);font:600 var(--t13)/1.6 var(--sans);padding:0 var(--s2)}
+.pill.amber{background:var(--amberbg);color:var(--amber)}
+.grp{display:inline-block;min-width:28px;margin:0 var(--s2) 0 0;padding:0 5px;border:0;border-radius:6px;background:var(--accbg);color:var(--acc);font:600 var(--t13)/1.6 var(--sans);text-align:center;vertical-align:1px}
+.grp.none{visibility:hidden}
+/* segmented controls and chips */
+.seg{background:var(--fill);border:0;border-radius:9px;padding:2px}
+.seg button{min-height:30px;border-radius:7px;font:500 var(--t13) var(--sans);color:var(--ink)}
+.seg button.on{background:#636366;color:#fff;box-shadow:0 1px 3px rgb(0 0 0 / .25)}
+[data-theme=light] .seg button.on{background:#fff;color:#000}
+.chips{gap:var(--s2)}
+.chips button{min-height:34px;border:0;border-radius:999px;background:var(--fill);color:var(--ink);font:500 var(--t14) var(--sans)}
+.chips button.on{background:var(--ink);color:var(--bg)}
+.scale button,.feel button,.diff button,.dots button,.cal-head button{border:0;background:var(--fill);color:var(--ink);font-weight:500}
+.scale button.on,.feel button.on,.diff button.on{background:var(--acc);color:#fff}
+/* fields */
+input.field,select.field,textarea.field{background:var(--fill);border:0;border-radius:10px;min-height:44px;padding:var(--s2) var(--s3);font-size:var(--t16)}
+input.field:focus,select.field:focus,textarea.field:focus{box-shadow:0 0 0 2px var(--acc)}
+input::placeholder,textarea::placeholder{color:var(--dim)}
+label.lbl{font-size:var(--t13);color:var(--mut)}
+/* stat tiles */
 .tiles,.stats{gap:var(--s2);border:0}
 .tiles .tile,.stats .stat{background:var(--card);border:0;border-radius:var(--r);padding:var(--s3)}
 .tiles .tile:first-child,.stats .stat:first-child{padding-left:var(--s3)}
-.tile b{font-size:var(--t28);line-height:1}
-.tile span{display:block;margin-top:var(--s1);font-size:var(--t12);color:var(--mut);line-height:1.3}
-/* group tags */
-.grp{margin-right:var(--s2);min-width:26px;text-align:center}
-.grp.none{visibility:hidden}
-/* set lists: numbers and sides in a quiet column */
+.tile b,.stat b{font-size:var(--t22);line-height:1.1}
+.tile span,.stat span{display:block;margin-top:2px;font-size:var(--t13);color:var(--mut);text-transform:none;letter-spacing:0}
+/* lists: hairline separators */
+.rx-line,.day-row,.setlist li,.ex-list a,.vs,.set-line,.sheet-body .row,.stat-list li>*,.wrow,.wrow2,.frow,.mx-row,.dx{border-color:var(--line)}
+.stat-list li>*{min-height:52px}
+.stat-list .l{font-size:var(--t16)}
+.stat-list .l small{font-size:var(--t13);color:var(--mut)}
+.stat-list .go,.mi-go,.sx-name span{color:var(--dim);opacity:.7}
+.day-row .st{width:28px;height:28px;border:0;background:var(--fill);color:var(--mut);font:600 var(--t13) var(--sans)}
+.day-row .st.done{background:var(--green);color:#fff}
+.day-row .st.next{background:var(--acc);color:#fff}
+.day-row b{font-weight:400;font-size:var(--t16)}
+.day-row small{font-size:var(--t13)}
+.setlist li{font-size:var(--t14)}
 .setlist li span:first-child{display:flex;align-items:center;gap:var(--s2)}
-.setlist .sd{font:700 var(--t14)/1 var(--disp);font-style:normal;color:var(--dim);min-width:18px}
-.setlist .sd.L{color:var(--blue)}.setlist .sd.R{color:var(--amber)}
-.sx-name{display:flex;justify-content:space-between;gap:var(--s2);font:700 var(--t20)/1.15 var(--disp);text-transform:uppercase;letter-spacing:.02em;color:var(--ink);text-decoration:none}
-.sx-name span{color:var(--dim);font-family:var(--sans)}
-.sx-meta{font-size:var(--t14);color:var(--mut);margin-top:var(--s1)}
-/* programme day: one compact row per exercise */
+.setlist .sd{font:600 var(--t13)/1 var(--sans);font-style:normal;color:var(--dim);min-width:16px}
+.setlist .sd.L,.grid.row .n .sd.L{color:var(--blue)}.setlist .sd.R,.grid.row .n .sd.R{color:var(--amber)}
+.sx-name{display:flex;justify-content:space-between;gap:var(--s2);font:600 var(--t16)/1.3 var(--sans);color:var(--ink);text-decoration:none}
+.sx-meta{font-size:var(--t13);color:var(--mut);margin-top:2px}
+/* programme day */
+.dxs{padding:var(--s1) var(--s4)}
 .dx{display:flex;gap:var(--s1);padding:var(--s3) 0;border-top:1px solid var(--line)}
-.dx:first-child{border-top:0;padding-top:0}.dx:last-child{padding-bottom:0}
-.dx .grp{flex:none;align-self:flex-start;margin-top:2px}
+.dx:first-child{border-top:0}
+.dx .grp{flex:none;align-self:flex-start;margin-top:1px}
 .dx-b{flex:1;min-width:0}
 .dx-top{display:flex;align-items:baseline;gap:var(--s2);justify-content:space-between}
-.dx-top b{font-size:var(--t16);font-weight:600;line-height:1.3}
-.dx-m{font-size:var(--t14);color:var(--mut);margin-top:2px}
-.dx-l{font-size:var(--t14);color:var(--mut);margin-top:var(--s1)}
-.dx-l b{color:var(--ink);font-weight:600}.dx-l span{color:var(--dim)}
-.dx .howto{margin:var(--s1) 0 0}
-.dx .setlist{margin-top:var(--s1)}
-/* week chips, calendar */
-.chips button.on,.seg button.on{background:var(--ink);color:var(--bg)}
-.cal .d{border-radius:10px}
-.cal .d.plan{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 40%,transparent)}
-.cal .d.miss{box-shadow:none;background:color-mix(in srgb,var(--red) 14%,transparent)}
-.legend i{border-radius:3px}
-/* inputs and quiet text */
-input.field,select.field,textarea.field{background:var(--card2)}
-.hint,.notebox{color:var(--mut)}
-.day-row .st.next{box-shadow:inset 0 0 0 1.5px var(--acc)}
+.dx-top b{font-size:var(--t16);font-weight:400;line-height:1.3}
+.dx-m,.dx-l{font-size:var(--t13);color:var(--mut);margin-top:2px}
+.dx-l b{color:var(--ink);font-weight:500}.dx-l span{color:var(--dim)}
+.dx .howto{margin:var(--s1) 0 0}.dx .setlist{margin-top:var(--s1)}
+details.howto summary{color:var(--acc);font-weight:400;font-size:var(--t14);min-height:30px}
+details.howto summary::after{font-family:var(--sans)}
+.notebox,.hint{color:var(--mut);font-size:var(--t14)}
+.hint b,.pairhint b{color:var(--ink);font-weight:500}
+.coach{border:0;border-radius:10px;background:var(--accbg);padding:var(--s3);font-size:var(--t14)}
+.coach.hold{background:var(--amberbg)}.coach.back{background:var(--redbg)}.coach.info{background:var(--fill)}
+.prtag{border:0;border-radius:4px;background:var(--amber);color:#000;font:700 10px/1.5 var(--sans);padding:0 4px}
+.cmp.up,.vs .up,.delta.up,.headline.up,.grid.row .prev b .cmp{color:var(--green)}
+.cmp.down,.vs .down,.delta.down{color:var(--amber)}
+/* banners */
+.banner,.missbar,.resume{padding:var(--s3) var(--s3) var(--s3) var(--s4);font-size:var(--t14);align-items:center}
+.resume .btn{min-height:34px}
+/* tab bar and fixed bars: translucent material */
+#tabs{background:color-mix(in srgb,var(--card) 82%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--line)}
+#tabs a{font:500 10px/1.2 var(--sans);letter-spacing:.01em;color:var(--dim)}
+#tabs a svg{width:25px;height:25px;stroke-width:1.6}
+#tabs a.on{color:var(--acc)}
+#tabs a.on::before{display:none}
+.wk-head{background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--line)}
+.wk-name{font:600 var(--t16)/1.3 var(--sans)}
+.wk-meta{font:400 var(--t13)/1.3 var(--sans);color:var(--mut)}
+.pbar{height:3px;background:var(--fill)}.pbar i{background:var(--acc)}
+#actbar{background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--line)}
+#actbar .btn{min-height:56px;font:600 var(--t16)/1.2 var(--sans);text-transform:none;letter-spacing:-.02em}
+#actbar .btn small{font:400 var(--t13)/1.3 var(--sans);opacity:.85;text-transform:none;letter-spacing:0;margin-top:2px}
+#rest{border:0;border-radius:var(--r);background:var(--card);box-shadow:0 8px 30px rgb(0 0 0 / .35)}
+#restFill{background:var(--accbg)}
+#restT{color:var(--acc);font-size:var(--t22)}
+/* logger */
+section.ex:not(.mini){background:var(--card);border:0;box-shadow:none}
+h1.ex-name,.ex-name{font:700 var(--t22)/1.2 var(--sans);letter-spacing:-.02em;text-transform:none;color:var(--ink)}
+.ex-meta{font-size:var(--t14);color:var(--mut)}
+.pairhint{font-size:var(--t14);color:var(--mut)}
+.grid.head{font-size:var(--t13);color:var(--dim);text-transform:uppercase}
+.grid.row{border-radius:10px;padding:3px 0}
+.grid.row .n{font:600 var(--t16)/1 var(--sans);color:var(--mut)}
+.grid.row input{height:44px;border:0;border-radius:8px;background:var(--fill);font:600 var(--t20)/1 var(--num);color:var(--ink)}
+.grid.row input:focus{box-shadow:0 0 0 2px var(--acc)}
+.chk{height:44px;border:0;border-radius:8px;background:var(--fill);color:var(--dim);font-size:var(--t16)}
+.grid.row.cur{box-shadow:none;background:var(--accbg)}
+.grid.row.cur .n{color:var(--acc)}
+.grid.row.done{background:var(--greenbg)}
+.grid.row.done input{background:transparent;color:var(--ink)}
+.grid.row.done .chk{background:var(--green);color:#fff}
+.grid.row.done .n{color:var(--green)}
+@keyframes flash{from{background:color-mix(in srgb,var(--green) 40%,var(--card))}}
+.ex.mini .mi-chk{border:0;background:var(--fill);color:var(--mut)}
+.ex.mini.fin .mi-chk{background:var(--green);color:#fff}
+.ex.mini.fin{opacity:1}.ex.mini.fin b{color:var(--mut)}
+.feel button.hard.on{background:var(--amber);color:#000}.feel button.hurt.on{background:var(--red);color:#fff}
+.holdbtn{border:0;background:var(--accbg);color:var(--acc)}
+/* calendar */
+.cal .d{border-radius:50%;font:500 var(--t14) var(--sans)}
+.cal .d.done{background:var(--green);color:#fff}
+.cal .d.plan{box-shadow:inset 0 0 0 1.5px var(--line);color:var(--ink)}
+.cal .d.miss{box-shadow:none;background:var(--redbg);color:var(--red)}
+.cal .d.today{color:var(--acc);font-weight:700;text-decoration:none}
+.cal .d.done.today{color:#fff}
+.cal-head button{border-radius:50%;width:34px;height:34px;color:var(--acc)}
+.legend i{border-radius:50%}
+/* food */
+.kbar,.mac-bar,.mbar{height:6px;border-radius:3px;background:var(--fill)}
+.kbar i{background:var(--green)}.mac-bar i,.mbar i{background:var(--acc)}
+.macros b small{font:400 var(--t13) var(--sans);color:var(--mut)}
+/* sheets */
+.sheet-bg{background:rgb(0 0 0 / .4)}
+.sheet-body{background:var(--card);border:0;border-radius:14px 14px 0 0;padding-top:var(--s6)}
+.sheet-body::before{content:'';position:absolute;top:8px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:var(--fill)}
+[data-theme=light] .sheet-body{background:var(--bg)}
+#toast{border-radius:999px;font:600 var(--t14) var(--sans)}
+.chart text{font-family:var(--sans)}
+.sx-sets{display:flex;justify-content:space-between;gap:var(--s3);margin-top:var(--s2);padding-top:var(--s2);border-top:1px solid var(--line);font:500 var(--t16)/1.35 var(--num)}.sx-sets span{flex:none;color:var(--mut);font:400 var(--t13)/1.6 var(--sans)}
 </style>
 </head>
 <body>
@@ -598,7 +649,7 @@ input.field,select.field,textarea.field{background:var(--card2)}
    - The programme is published encrypted (p/programme.enc) to this phone's
      public key; the private key is wrapped with the passcode. See tools/GYM.md.
    ===================================================================== */
-const VERSION = '2.26';
+const VERSION = '3.0';
 const KEY = 'liftlog.v2', KEYK = 'liftlog.key', PROGK = 'liftlog.prog';
 const DAY = 864e5;
 const CATS = ['Legs','Chest','Back','Shoulders','Arms','Core','Olympic','Conditioning','Other'];
@@ -656,19 +707,21 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().
 
 /* ================= Colours ================= */
 const THEMES = {
-  premium: { name: 'Scoreboard', bg: '#0a0a0a', card: '#151515', card2: '#202020', line: '#262626', ink: '#f4f4f0', mut: '#a3a39d', dim: '#7d7d77', acc: '#d4f53c', accInk: '#0a0a0a', amber: '#ffb340', red: '#ff6a5c', blue: '#8fb8ff' },
+  dark: { name: 'Dark', bg: '#000000', card: '#1c1c1e', card2: '#2c2c2e', line: '#38383a', ink: '#ffffff', mut: '#98989f', dim: '#8e8e93', acc: '#0a84ff', accInk: '#ffffff', amber: '#ff9f0a', red: '#ff453a', blue: '#64d2ff', green: '#30d158' },
+  light: { name: 'Light', light: true, bg: '#f2f2f7', card: '#ffffff', card2: '#e9e9ee', line: '#d8d8dc', ink: '#000000', mut: '#6c6c70', dim: '#6c6c70', acc: '#007aff', accInk: '#ffffff', amber: '#c56a00', red: '#e0352b', blue: '#0a7ea4', green: '#1f9d45' },
 };
-let TH = THEMES.premium;
-function applyTheme(k) {
-  if (k) localStorage.setItem('liftlog.theme', k);
-  TH = THEMES[localStorage.getItem('liftlog.theme')] || THEMES.premium;
-  const r = document.documentElement.style, m = { bg: '--bg', card: '--card', card2: '--card2', line: '--line', ink: '--ink', mut: '--mut', dim: '--dim', acc: '--acc', accInk: '--acc-ink', amber: '--amber', red: '--red', blue: '--blue' };
+const darkMQ = matchMedia('(prefers-color-scheme: dark)');
+let TH = THEMES.dark;
+function applyTheme() {
+  TH = darkMQ.matches ? THEMES.dark : THEMES.light;
+  const r = document.documentElement.style, m = { bg: '--bg', card: '--card', card2: '--card2', line: '--line', ink: '--ink', mut: '--mut', dim: '--dim', acc: '--acc', accInk: '--acc-ink', amber: '--amber', red: '--red', blue: '--blue', green: '--green' };
   for (const x in m) r.setProperty(m[x], TH[x]);
   r.colorScheme = TH.light ? 'light' : 'dark';
-  document.documentElement.dataset.theme = Object.keys(THEMES).find(k => THEMES[k] === TH);
+  document.documentElement.dataset.theme = TH.light ? 'light' : 'dark';
   const mt = document.querySelector('meta[name=theme-color]'); if (mt) mt.content = TH.bg;
 }
 applyTheme();
+darkMQ.addEventListener('change', () => { applyTheme(); if (typeof render === 'function' && dataReady) render(); });
 
 /* ================= Helpers ================= */
 const $ = s => document.querySelector(s);
@@ -1475,10 +1528,10 @@ function viewLogger() {
       <div class="wk-name">${esc(w.name || 'Workout')}</div>
       <div class="wk-meta">${w.editOf ? 'Editing ' + dstr(w.start) : `<span id="clock"></span> · ${done} of ${tot} sets`}</div>
       <div class="pbar"><i style="width:${tot ? done / tot * 100 : 0}%"></i></div></div>
-      <button class="icon" data-act="wkMenu" aria-label="Workout options">•••</button>
+      <button class="icon" data-act="wkMenu" aria-label="Workout options"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
       <button class="btn sm" data-act="finish">${w.editOf ? 'Save' : 'Finish'}</button></div>
     ${w.dayNotes ? `<details class="howto daynote"><summary>Notes for today</summary><p>${esc(w.dayNotes)}</p></details>` : ''}
-    ${cur >= 0 ? entryCard(w.entries[cur], cur) : nEx ? `<section class="alldone"><h1>All sets logged</h1><p class="sess-m">Tap Finish to save the session and see how it compared with last time.</p></section>` : '<p class="empty">Add your first exercise.</p>'}
+    ${cur >= 0 ? entryCard(w.entries[cur], cur) : nEx ? `<section class="alldone"><h1>All sets logged</h1><p class="sess-m">Finish to save it and see how it compared.</p></section>` : '<p class="empty">Add your first exercise.</p>'}
     ${upNext.length ? `<h2 class="lg-label">Up next</h2>${upNext.join('')}` : ''}
     ${finished.length ? `<h2 class="lg-label">Done</h2>${finished.join('')}` : ''}
     <div class="wk-end"><button class="btn block" data-act="addEx">Add an exercise</button>
@@ -1528,7 +1581,7 @@ function pairNext(i) {
 function pairHint(i) {
   const E = S.active.entries, g = grpOf(E[i]); if (!g) return '';
   const o = E.filter((e, k) => k !== i && grpOf(e) === g).map(e => exName(e.exId));
-  return o.length ? `<p class="pairhint">Paired with <b>${esc(o.join(', '))}</b>. The app switches between them after each set. Rest comes after the pair.</p>` : '';
+  return o.length ? `<p class="pairhint">Superset with <b>${esc(o.join(', '))}</b>. Rest after both.</p>` : '';
 }
 function miniCard(en, i) {
   const n = en.sets.filter(s => s.done).length, all = entryDone(en), x = en.rx;
@@ -1563,7 +1616,7 @@ function entryCard(en, i) {
   return `<section class="card ex">
     <div class="ex-top"><div class="grow">${x && x.group ? `<span class="grp">${esc(x.group)}</span>` : ''}<h1 class="ex-name">${esc(exName(en.exId))}</h1>
       ${meta ? `<p class="ex-meta">${meta}</p>` : ''}</div>
-      <button class="icon" data-act="exMenu" data-i="${i}" aria-label="Exercise options">•••</button></div>
+      <button class="icon" data-act="exMenu" data-i="${i}" aria-label="Exercise options"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div>
     ${extra ? `<div class="rx">${extra}</div>` : ''}
     ${pairHint(i)}
     ${(c => c ? `<div class="coach ${c.tone}"><b>Today</b>${esc(c.msg)}${c.why ? `<span class="why">${esc(c.why)}</span>` : ''}</div>` : '')(coach(en))}
@@ -1745,7 +1798,7 @@ function calendar() {
   }
   return `<div class="card"><div class="cal-head"><button data-act="cal" data-d="1" aria-label="Previous month">‹</button><b>${m0.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</b><button data-act="cal" data-d="-1" ${calOff ? '' : 'disabled style="opacity:.3"'} aria-label="Next month">›</button></div>
     <div class="cal">${cells}</div>
-    <div class="legend"><span><i style="background:var(--acc)"></i>Done</span>${plan.size ? '<span><i style="box-shadow:inset 0 0 0 2px var(--accline)"></i>Planned</span><span><i style="box-shadow:inset 0 0 0 2px var(--redline)"></i>Missed</span>' : ''}</div></div>`;
+    <div class="legend"><span><i style="background:var(--green)"></i>Done</span>${plan.size ? '<span><i style="box-shadow:inset 0 0 0 2px var(--accline)"></i>Planned</span><span><i style="box-shadow:inset 0 0 0 2px var(--redline)"></i>Missed</span>' : ''}</div></div>`;
 }
 function adherence() {
   if (!P) return null;
@@ -1781,7 +1834,7 @@ function viewSession(id) {
     <div class="tiles">${tile(mins(s) + 'm', 'duration')}${tile(nSets(s), 'sets')}${tile(big(vol(s)), S.units + ' lifted')}</div>
     ${vsCard(s)}
     ${s.entries.map(en => `<div class="card"><a class="sx-name" href="#/progress/${en.exId}">${esc(exName(en.exId))}<span aria-hidden="true">›</span></a><div class="sx-meta">${en.rx ? esc(en.rx) : ''}${feelTxt(en) ? ` <span class="pill ${en.pain >= 2 ? 'amber' : 'grey'}">${feelTxt(en)}</span>` : ''}</div>
-        <ul class="setlist">${en.sets.map((x, j) => `<li><span>${x.side ? `<i class="sd ${x.side}">${x.side}</i>` : `<i class="sd">${j + 1}</i>`}${x.w != null ? fmt(x.w) + ' ' + S.units + ' × ' : ''}${x.r}${unit(en)}</span><span>${[x.tw != null && x.w != null && x.w < x.tw ? 'aim ' + fmt(x.tw) + ' ' + S.units : '', e1rm(x.w, x.r) && (en.type || 'wr') === 'wr' ? 'est. max ' + fmt1(e1rm(x.w, x.r)) : ''].filter(Boolean).join(' · ')}</span></li>`).join('')}</ul></div>`).join('')}
+        <div class="sx-sets">${esc(setsStr(en.sets))}${(en.type || 'wr') === 'wr' && Math.max(0, ...en.sets.map(x => e1rm(x.w, x.r) || 0)) ? `<span>est. max ${fmt1(Math.max(...en.sets.map(x => e1rm(x.w, x.r) || 0)))}</span>` : ''}</div></div>`).join('')}
     ${s.notes ? `<div class="card"><small>Notes</small><p style="margin:6px 0 0;white-space:pre-wrap">${esc(s.notes)}</p></div>` : ''}
     <div class="btn-row"><button class="btn primary" data-act="repeat" data-id="${s.id}">Repeat</button><button class="btn" data-act="edit" data-id="${s.id}">Edit</button></div>
     <button class="btn danger block" data-act="delSess" data-id="${s.id}">Delete session</button>`;
@@ -1802,7 +1855,7 @@ function bodyCard() {
   return `<div class="card"><div class="ex-top"><h2 style="flex:1">Bodyweight</h2><div class="seg" style="width:180px">${['lose', 'keep', 'gain'].map(g => `<button class="${(S.bwGoal || 'keep') === g ? 'on' : ''}" data-act="bwGoal" data-g="${g}" style="padding:5px;font-size:12px">${g === 'keep' ? 'Maintain' : g[0].toUpperCase() + g.slice(1)}</button>`).join('')}</div></div>
     ${last ? `<div class="stat-row"><b>${fmt(last.w)} <small>${S.units}</small></b>${stats}</div>` : ''}
     <div class="chips" style="margin:10px 0 0">${Object.keys(BW_RANGES).map(k => `<button class="${k === bwRange ? 'on' : ''}" data-act="bwRange" data-r="${k}">${k}</button>`).join('')}</div>
-    ${chart(pts, { unit: S.units, avg: 7, empty: all.length ? 'Not enough weigh-ins in this range yet.' : 'Weigh in a few times to see your trend. The line is a 7-day average, so daily ups and downs don\'t mislead you.' })}
+    ${chart(pts, { unit: S.units, avg: 7, empty: all.length ? 'Not enough weigh-ins in this range yet.' : 'Weigh in a few times to see your trend (7-day average).' })}
     <div class="quick" style="margin-top:12px"><input class="field" id="bwIn" inputmode="decimal" placeholder="Today's weight (${S.units})"><button class="btn primary" data-act="bwAdd">Log</button></div>
     ${all.length ? `<ul class="setlist">${all.slice(-3).reverse().map(b => `<li><span>${dstr(b.t)}: ${fmt(b.w)} ${S.units}</span><button class="icon" data-act="bwDel" data-t="${b.t}" aria-label="Delete">✕</button></li>`).join('')}</ul>` : ''}</div>`;
 }
@@ -1905,7 +1958,7 @@ function tokenSteps() {
 function viewMore() {
   return `<div class="more"><h1>More</h1>
     <div class="sec-head" style="margin-top:0"><h2>Coach</h2></div>
-    <div class="card"><p style="margin:0 0 12px;font-size:14px;color:var(--mut)">Send Claude your training log and current programme so it can review and update the programme.</p>
+    <div class="card"><p style="margin:0 0 12px;font-size:14px;color:var(--mut)">Send Claude your log so it can update your programme.</p>
       <button class="btn primary block" data-act="coachExport">Send to coach</button>
       <button class="btn block" data-act="showLink">Link code</button>
       <button class="btn block" data-act="checkProg">Check for programme updates</button></div>
